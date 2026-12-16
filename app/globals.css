@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f7f1e8;
+  --color-paper-2: #efe5d6;
+  --color-ink: #2b2420;
+  --color-ink-soft: #6b5d53;
+  --color-line: #e2d5c3;
+  --color-terra: #c8553d;
+  --color-terra-dark: #a8432f;
+  --color-robo-blue: #3d7dd8;
+  --color-robo-blue-soft: #e3edfb;
+  --color-robo-orange: #e8833a;
+  --color-robo-orange-soft: #fcebdc;
+  --color-moss: #5f7f52;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+html, body { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); }
+
+/* ---------- Meeting room illustration ---------- */
+.room-svg .bob { animation: bob 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+.room-svg .bob.delay { animation-delay: -1.6s; }
+.room-svg .speaking .bob { animation: talk-bob 0.9s ease-in-out infinite; }
+.room-svg .eyes { animation: blink 5s infinite; transform-box: fill-box; transform-origin: center; }
+.room-svg .mouth { transform-box: fill-box; transform-origin: center; }
+.room-svg .speaking .mouth { animation: talk 0.28s ease-in-out infinite alternate; }
+.room-svg .antenna-tip { transition: fill .3s; }
+.room-svg .speaking .antenna-tip, .room-svg .thinking .antenna-tip { animation: pulse 0.9s ease-in-out infinite; }
+.room-svg .glow { opacity: 0; transition: opacity .4s; }
+.room-svg .speaking .glow, .room-svg .thinking .glow { opacity: 1; }
+.room-svg .bubble { opacity: 0; transform: translateY(6px) scale(.9); transform-box: fill-box; transform-origin: center bottom; transition: opacity .3s, transform .3s; }
+.room-svg .speaking .bubble, .room-svg .thinking .bubble { opacity: 1; transform: none; }
+.room-svg .dot { animation: dot 1.2s infinite; }
+.room-svg .dot:nth-child(2) { animation-delay: .2s; }
+.room-svg .dot:nth-child(3) { animation-delay: .4s; }
+.room-svg .steam { animation: steam 3s ease-in-out infinite; opacity: .5; }
+.room-svg .pen { animation: write 0.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.room-svg .leaf { animation: sway 6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
+
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+@keyframes talk-bob { 0%,100% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-4px) rotate(-1deg) } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1) } 95% { transform: scaleY(.1) } }
+@keyframes talk { from { transform: scaleY(.3) } to { transform: scaleY(1.4) } }
+@keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+@keyframes dot { 0%,60%,100% { opacity: .25 } 30% { opacity: 1 } }
+@keyframes steam { 0% { transform: translateY(0); opacity: 0 } 40% { opacity: .5 } 100% { transform: translateY(-10px); opacity: 0 } }
+@keyframes write { from { transform: translate(0,0) rotate(-8deg) } to { transform: translate(6px,1px) rotate(4deg) } }
+@keyframes sway { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
+
+/* Typing caret in the conversation */
+.caret::after { content: "▍"; margin-left: 1px; animation: pulse 1s infinite; color: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  .room-svg *, .caret::after { animation: none !important; transition: none !important; }
+}
