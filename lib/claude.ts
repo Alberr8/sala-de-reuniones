@@ -3,19 +3,21 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { BetaContentBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
-import type { Decision, PointMinutes, Room, Seat } from "./types";
+import type { Decision, FinalMinutes, PointMinutes, Room, Seat } from "./types";
 import { AGREEMENT_MARK } from "./types";
 import {
   claudeSystemPrompt,
   contextAck,
   contextIntro,
+  finalSecretaryPrompt,
+  finalSecretarySystem,
   participant,
   secretaryPrompt,
   secretarySystem,
   turnPrompt,
 } from "./prompts";
 import { readUpload } from "./store";
-import { demoMinutes, demoTurn } from "./demo";
+import { demoFinalMinutes, demoMinutes, demoTurn } from "./demo";
 
 const MODEL = "claude-sonnet-5-5";
 // Server-side refusal fallback: if the model declines a turn, the API
@@ -129,6 +131,34 @@ export async function writeMinutes(room: Room, closedBy: PointMinutes["closedBy"
     };
   }
   return { summary: out.summary, decisions: out.decisions, openQuestions: out.open_questions };
+}
+
+const FinalMinutesSchema = z.object({
+  executive_summary: z.string(),
+  next_steps: z.array(z.object({ action: z.string(), owner: z.string(), due: z.string() })),
+  open_issues: z.array(z.string()),
+});
+
+export type FinalMinutesResult = Pick<FinalMinutes, "executiveSummary" | "nextSteps" | "openIssues">;
+
+/** The final secretary: executive summary, next steps and open issues for the whole meeting. */
+export async function writeFinalMinutes(room: Room): Promise<FinalMinutesResult> {
+  if (isDemo()) return demoFinalMinutes(room);
+
+  const res = await getClient().beta.messages.parse({
+    model: MODEL,
+    max_tokens: 16000,
+    betas: [FALLBACK_BETA],
+    fallbacks: "default",
+    output_config: { effort: "medium", format: betaZodOutputFormat(FinalMinutesSchema) },
+    system: finalSecretarySystem(room.lang),
+    messages: [{ role: "user", content: finalSecretaryPrompt(room) }],
+  });
+  const out = res.parsed_output;
+  if (res.stop_reason === "refusal" || !out) {
+    throw new Error(room.lang === "en" ? "the secretary could not write the final minutes" : "el secretario no pudo redactar el acta final");
+  }
+  return { executiveSummary: out.executive_summary, nextSteps: out.next_steps, openIssues: out.open_issues };
 }
 
 /** Strip a trailing agreement mark; report whether it was there. */

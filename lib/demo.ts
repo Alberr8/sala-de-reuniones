@@ -1,7 +1,7 @@
 import type { PointMinutes, Room, RoomMessage, Seat } from "./types";
 import { AGREEMENT_MARK } from "./types";
 import { other, participant } from "./prompts";
-import type { MinutesResult, TurnResult } from "./claude";
+import type { FinalMinutesResult, MinutesResult, TurnResult } from "./claude";
 
 /*
  * Demo mode: simulated Claudes so the room can be tried without an API key
@@ -147,4 +147,32 @@ export async function demoMinutes(room: Room, closedBy: PointMinutes["closedBy"]
       : [],
     openQuestions: agreed ? [] : questions.slice(-2),
   };
+}
+
+export async function demoFinalMinutes(room: Room): Promise<FinalMinutesResult> {
+  await new Promise((r) => setTimeout(r, 1500));
+  const en = room.lang === "en";
+  const humans = room.participants.map((p) => p.humanName);
+  const decisions = room.minutes.flatMap((m) => m.decisions);
+  const agreed = room.minutes.filter((m) => m.closedBy === "agreement").length;
+  const uncovered = room.agenda.filter((_, i) => !room.minutes.some((m) => m.agendaIndex === i));
+
+  // A decision that starts with a human's name ("Lucía lo confirma…") has that human as owner.
+  const seen = new Set<string>();
+  const nextSteps = decisions
+    .filter((d) => !seen.has(d.text) && !!seen.add(d.text))
+    .map((d) => {
+      const owner = d.owner || humans.find((h) => d.text.startsWith(h)) || "";
+      return { action: d.text, owner, due: "" };
+    });
+  const openIssues = [
+    ...room.minutes.flatMap((m) => m.openQuestions),
+    ...uncovered.map((p) => (en ? `Agenda point not covered: ${p}` : `Punto de la agenda sin tratar: ${p}`)),
+  ];
+  const first = decisions.slice(0, 2).map((d) => d.text.replace(/[.]+$/, ""));
+
+  const summary = en
+    ? `"${room.title}" covered ${room.minutes.length} of ${room.agenda.length} agenda points, ${agreed} of them with agreement. ${first.length ? `Main decisions: ${first.join("; ")}.` : "No decisions were recorded."} ${openIssues.length ? `${openIssues.length} issue(s) remain open.` : "Nothing remains open."} (Demo-mode final minutes.)`
+    : `«${room.title}» trató ${room.minutes.length} de ${room.agenda.length} puntos de la agenda, ${agreed} con acuerdo. ${first.length ? `Decisiones principales: ${first.join("; ")}.` : "No se registraron decisiones."} ${openIssues.length ? `Quedan ${openIssues.length} tema(s) abierto(s).` : "No queda nada abierto."} (Acta final de modo demo.)`;
+  return { executiveSummary: summary, nextSteps, openIssues };
 }

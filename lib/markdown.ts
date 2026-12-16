@@ -19,6 +19,25 @@ export function toMarkdown(room: Room): string {
   out.push(`- **${en ? "Attendees" : "Asistentes"}:** ${a.humanName} ${en ? "with" : "con"} ${a.claudeName} (${a.claudeRole}); ${b.humanName} ${en ? "with" : "con"} ${b.claudeName} (${b.claudeRole})`);
   out.push(`- **${en ? "Points covered" : "Puntos tratados"}:** ${room.minutes.length}/${room.agenda.length}`, "");
 
+  const f = room.finalMinutes;
+  if (f) {
+    out.push(`## ${en ? "Executive summary" : "Resumen ejecutivo"}`, "", f.executiveSummary, "");
+    out.push(`## ${en ? "Next steps" : "Próximos pasos"}`, "");
+    if (!f.nextSteps.length) out.push(en ? "_No next steps recorded._" : "_No hay próximos pasos registrados._");
+    else {
+      out.push(`| # | ${en ? "Action" : "Acción"} | ${en ? "Owner" : "Responsable"} | ${en ? "Due" : "Fecha"} |`, "|---|---|---|---|");
+      f.nextSteps.forEach((s, i) => out.push(`| ${i + 1} | ${cell(s.action)} | ${cell(s.owner) || "—"} | ${cell(s.due) || "—"} |`));
+    }
+    out.push("");
+    if (f.openIssues.length) {
+      out.push(`## ${en ? "Open issues" : "Temas abiertos"}`, "");
+      f.openIssues.forEach((q) => out.push(`- ${q}`));
+      out.push("");
+    }
+  } else if (room.status === "ended") {
+    out.push(en ? "_The final minutes have not been written._" : "_El acta final no se ha generado._", "");
+  }
+
   out.push(`## ${en ? "Agenda" : "Agenda"}`, "");
   room.agenda.forEach((p, i) => out.push(`${i + 1}. ${p}`));
   out.push("");
@@ -49,8 +68,12 @@ export function toMarkdown(room: Room): string {
   if (!decisions.length) out.push(en ? "_No decisions recorded._" : "_No hay decisiones registradas._");
   else {
     out.push(`| # | ${en ? "Decision" : "Decisión"} | ${en ? "Owner" : "Responsable"} | ${en ? "Point" : "Punto"} |`, "|---|---|---|---|");
-    decisions.forEach((d, i) => out.push(`| ${i + 1} | ${d.text.replace(/\|/g, "\\|")} | ${d.owner || "—"} | ${d.agendaIndex + 1}. ${d.point} |`));
+    decisions.forEach((d, i) => out.push(`| ${i + 1} | ${cell(d.text)} | ${cell(d.owner) || "—"} | ${d.agendaIndex + 1}. ${d.point} |`));
   }
   out.push("");
   return out.join("\n");
+}
+
+function cell(s: string) {
+  return s.replace(/\|/g, "\\|").replace(/\n+/g, " ").trim();
 }

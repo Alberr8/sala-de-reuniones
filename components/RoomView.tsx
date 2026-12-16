@@ -238,10 +238,23 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
                   </p>
                 )}
                 {room.activity.kind === "secretary" && <p className="text-sm italic text-ink-soft">✍︎ {s.secretary}</p>}
+                {room.activity.kind === "closing" && <p className="text-sm italic text-ink-soft">✍︎ {s.closing}</p>}
+                {room.status === "ended" && room.activity.kind === "idle" && (
+                  <div className="flex flex-col items-center gap-2 pt-4 text-center">
+                    <PointDivider label={s.meetingEnded} title="✓" />
+                    {room.finalMinutes && (
+                      <button onClick={() => setTab("minutes")} className="rounded-full bg-terra px-4 py-1.5 text-sm font-medium text-white hover:bg-terra-dark">
+                        {s.seeFinal} →
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
             {tab === "minutes" && (
+              <div className="space-y-6">
+              <FinalMinutesCard room={room} busy={busy} onGenerate={() => control({ action: "final" })} />
               <ol className="space-y-4">
                 {room.agenda.map((title, i) => {
                   const m = room.minutes.find((x) => x.agendaIndex === i);
@@ -275,6 +288,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
                 })}
                 {room.minutes.length === 0 && <p className="text-center text-sm text-ink-soft">{s.noMinutes}</p>}
               </ol>
+              </div>
             )}
 
             {tab === "decisions" && (
@@ -332,6 +346,91 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
         </section>
       </div>
     </div>
+  );
+}
+
+/** Whole-meeting minutes at the top of the Minutes tab. */
+function FinalMinutesCard({ room, busy, onGenerate }: { room: Room; busy: boolean; onGenerate: () => void }) {
+  const s = t(room.lang);
+  const f = room.finalMinutes;
+  const closing = room.activity.kind === "closing";
+  const ended = room.status === "ended";
+
+  if (!ended) {
+    return <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-ink-soft">📋 {s.finalPending}</p>;
+  }
+  if (closing) {
+    return (
+      <div className="rounded-2xl border border-terra/30 bg-terra/5 px-5 py-4 text-sm italic text-terra">
+        <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-terra" />
+        {s.closing}
+      </div>
+    );
+  }
+  if (!f) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-terra/40 px-5 py-4 text-sm">
+        <span className="text-ink-soft">{s.finalMissing}</span>
+        <button disabled={busy} onClick={onGenerate} className="rounded-full bg-terra px-4 py-1.5 font-medium text-white hover:bg-terra-dark disabled:opacity-50">
+          {s.generateFinal}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <article className="rounded-2xl border border-line bg-paper/60 p-5 shadow-[0_1px_0_#e2d5c3]">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-serif text-2xl">{s.finalMinutes}</h3>
+        <div className="flex items-center gap-3 text-xs text-ink-soft">
+          <span>{s.writtenWith(f.pointsCovered, room.agenda.length)}</span>
+          <button disabled={busy} onClick={onGenerate} className="rounded-full border border-line bg-white/70 px-3 py-1 hover:bg-paper-2 disabled:opacity-50" title={s.regenerate}>
+            ↻ {s.regenerate}
+          </button>
+        </div>
+      </header>
+
+      <section className="mt-4">
+        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-terra">{s.executiveSummary}</h4>
+        <p className="mt-1.5 font-serif text-[1.05rem] leading-relaxed">{f.executiveSummary}</p>
+      </section>
+
+      <section className="mt-5">
+        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-terra">{s.nextSteps}</h4>
+        {f.nextSteps.length === 0 ? (
+          <p className="mt-1.5 text-sm text-ink-soft">{s.noNextSteps}</p>
+        ) : (
+          <table className="mt-2 w-full text-left text-sm">
+            <thead className="text-xs text-ink-soft">
+              <tr className="border-b border-line">
+                <th className="py-1.5 pr-2 font-normal">#</th>
+                <th className="py-1.5 pr-3 font-normal">{room.lang === "en" ? "Action" : "Acción"}</th>
+                <th className="py-1.5 pr-3 font-normal">{s.owner}</th>
+                <th className="py-1.5 font-normal">{s.due}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {f.nextSteps.map((n, i) => (
+                <tr key={i} className="border-b border-line/60 align-top last:border-0">
+                  <td className="py-2 pr-2 font-serif text-moss">{i + 1}</td>
+                  <td className="py-2 pr-3">{n.action}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{n.owner || <span className="text-ink-soft">—</span>}</td>
+                  <td className="py-2 whitespace-nowrap">{n.due || <span className="text-ink-soft">—</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {f.openIssues.length > 0 && (
+        <section className="mt-5">
+          <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-terra">{s.openIssues}</h4>
+          <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
+            {f.openIssues.map((q, i) => <li key={i}>{q}</li>)}
+          </ul>
+        </section>
+      )}
+    </article>
   );
 }
 

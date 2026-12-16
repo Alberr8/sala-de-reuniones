@@ -26,7 +26,8 @@ export default function MeetingRoom({ room }: { room: Room }) {
   const a = room.activity;
   const speaking = (s: Seat) => a.kind === "speaking" && a.seat === s;
   const thinking = (s: Seat) => a.kind === "thinking" && a.seat === s;
-  const secretary = a.kind === "secretary";
+  const closing = a.kind === "closing";
+  const secretary = a.kind === "secretary" || closing;
   const en = room.lang === "en";
   const ended = room.status === "ended";
 
@@ -65,7 +66,7 @@ export default function MeetingRoom({ room }: { room: Room }) {
           return <circle key={i} cx={x} cy={y} r="3" fill={["#f2c14e", "#e86a4f", "#8fc28a", "#f6e3a1"][i % 4]} opacity=".9" />;
         })}
 
-        <Whiteboard room={room} en={en} ended={ended} secretary={secretary} />
+        <Whiteboard room={room} en={en} ended={ended} secretary={secretary} closing={closing} />
         {/* clock, between the board and the corner */}
         <circle cx="206" cy="54" r="17" fill="#fdfaf3" stroke="#7d6a55" strokeWidth="3" />
         <line x1="206" y1="54" x2="206" y2="43" stroke="#2b2420" strokeWidth="2" strokeLinecap="round" />
@@ -180,8 +181,11 @@ function wrap(text: string, width: number, max: number): string[] {
 }
 
 /** Agenda board on the left wall (local wall coordinates). Kept left of robot A. */
-function Whiteboard({ room, en, ended, secretary }: { room: Room; en: boolean; ended: boolean; secretary: boolean }) {
-  const note = ended ? (en ? "Meeting closed ✓" : "Reunión cerrada ✓") : secretary ? (en ? "writing minutes…" : "redactando acta…") : null;
+function Whiteboard({ room, en, ended, secretary, closing }: { room: Room; en: boolean; ended: boolean; secretary: boolean; closing: boolean }) {
+  const note = closing
+    ? en ? "writing final minutes…" : "redactando acta final…"
+    : ended ? (en ? "Meeting closed ✓" : "Reunión cerrada ✓")
+    : secretary ? (en ? "writing minutes…" : "redactando acta…") : null;
   const bottom = note ? 164 : 176;
   let y = 64;
   const rows: React.ReactNode[] = [];
@@ -224,7 +228,7 @@ function Whiteboard({ room, en, ended, secretary }: { room: Room; en: boolean; e
         </text>
       )}
       {note && (
-        <text x="131" y="178" textAnchor="end" fontFamily="Georgia, serif" fontStyle="italic" fontSize="9" fill={ended ? "#5f7f52" : "#c8553d"}>
+        <text x="131" y="178" textAnchor="end" fontFamily="Georgia, serif" fontStyle="italic" fontSize="9" fill={ended && !closing ? "#5f7f52" : "#c8553d"}>
           {note}
         </text>
       )}

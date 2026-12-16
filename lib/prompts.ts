@@ -112,6 +112,40 @@ export function secretarySystem(lang: Lang): string {
     : "Eres el secretario de la reunión. Escribes actas neutrales y breves a partir de una transcripción. Recoge solo lo que se dijo de verdad: nunca inventes decisiones, responsables ni fechas. Una decisión es algo en lo que ambas partes estuvieron de acuerdo o que aprobó un humano; lo que quede abierto va a preguntas abiertas. Escribe en español.";
 }
 
+export function finalSecretarySystem(lang: Lang): string {
+  return lang === "en"
+    ? "You are the meeting secretary writing the final minutes for people who were not in the room. Be concrete and brief. Use only what is in the point minutes and the transcript: never invent decisions, owners or dates. A next step needs an action someone must do; put the owner and due date only if they were said, otherwise an empty string. Write in English."
+    : "Eres el secretario de la reunión y escribes el acta final para gente que no estuvo en la sala. Sé concreto y breve. Usa solo lo que está en las actas de los puntos y en la transcripción: nunca inventes decisiones, responsables ni fechas. Un próximo paso es una acción que alguien tiene que hacer; pon responsable y fecha solo si se dijeron, si no cadena vacía. Escribe en español.";
+}
+
+/** Everything the final secretary needs: per-point minutes + the human interventions + full transcript. */
+export function finalSecretaryPrompt(room: Room): string {
+  const en = room.lang === "en";
+  const [a, b] = room.participants;
+  const points = room.agenda
+    .map((title, i) => {
+      const m = room.minutes.find((x) => x.agendaIndex === i);
+      if (!m) return `${i + 1}. ${title}: ${en ? "NOT COVERED" : "NO SE TRATÓ"}`;
+      const dec = m.decisions.map((d) => `   - ${en ? "Decision" : "Decisión"}: ${d.text}${d.owner ? ` (${d.owner})` : ""}`).join("\n");
+      const open = m.openQuestions.map((q) => `   - ${en ? "Open" : "Abierto"}: ${q}`).join("\n");
+      const closed = (en
+        ? { agreement: "closed by agreement", max_turns: "turn limit reached", skipped: "skipped by a human", ended: "meeting ended" }
+        : { agreement: "cerrado con acuerdo", max_turns: "se agotaron los turnos", skipped: "saltado por un humano", ended: "reunión terminada" })[m.closedBy];
+      return `${i + 1}. ${title} [${closed}]\n   ${m.summary}${dec ? `\n${dec}` : ""}${open ? `\n${open}` : ""}`;
+    })
+    .join("\n");
+  const full = room.agenda
+    .map((title, i) => {
+      const msgs = room.messages.filter((m) => m.agendaIndex === i);
+      return msgs.length ? `## ${i + 1}. ${title}\n\n${transcript(room, msgs)}` : "";
+    })
+    .filter(Boolean)
+    .join("\n\n");
+  return en
+    ? `Meeting: ${room.title}\n${room.description}\nAttendees: ${a.humanName} with ${a.claudeName} (${a.claudeRole}); ${b.humanName} with ${b.claudeName} (${b.claudeRole}).\n\nMinutes by point:\n${points}\n\nFull transcript:\n\n${full || "(empty)"}\n\nWrite the final minutes: an executive summary of 3–5 sentences (what was decided and what it means), the next steps (action, owner, due date) and the issues that remain open, including agenda points not covered.`
+    : `Reunión: ${room.title}\n${room.description}\nAsistentes: ${a.humanName} con ${a.claudeName} (${a.claudeRole}); ${b.humanName} con ${b.claudeName} (${b.claudeRole}).\n\nActas por punto:\n${points}\n\nTranscripción completa:\n\n${full || "(vacía)"}\n\nEscribe el acta final: un resumen ejecutivo de 3–5 frases (qué se decidió y qué implica), los próximos pasos (acción, responsable, fecha) y los temas que quedan abiertos, incluidos los puntos de la agenda que no se trataron.`;
+}
+
 export function secretaryPrompt(room: Room, closedBy: PointMinutes["closedBy"]): string {
   const en = room.lang === "en";
   const pointMsgs = room.messages.filter((m) => m.agendaIndex === room.currentIndex);

@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Body =
-  | { action: "start" | "pause" | "next" | "end" }
+  | { action: "start" | "pause" | "next" | "end" | "final" }
   | { action: "lang"; lang: "es" | "en" }
   | { action: "presence"; seat: "A" | "B"; present: boolean };
 
@@ -47,6 +47,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       room.pendingAction = "end";
       saveRoom(room);
       interruptTurn(room.id);
+      kick(room.id);
+      break;
+    case "final": // (re)write the final minutes of an ended meeting
+      if (room.status !== "ended") return NextResponse.json({ error: "La reunión aún no ha terminado" }, { status: 409 });
+      if (room.activity.kind !== "idle") break;
+      room.finalMinutes = null;
+      saveRoom(room);
       kick(room.id);
       break;
     case "lang":

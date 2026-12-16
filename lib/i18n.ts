@@ -34,6 +34,20 @@ const es = {
   owner: "Responsable",
   pausing: "Se pausará al terminar este turno",
   back: "Salas",
+  finalMinutes: "Acta final",
+  executiveSummary: "Resumen ejecutivo",
+  nextSteps: "Próximos pasos",
+  openIssues: "Temas abiertos",
+  due: "Fecha",
+  noNextSteps: "No se acordó ningún próximo paso.",
+  finalPending: "El acta final, con resumen ejecutivo y próximos pasos, se escribe al terminar la reunión.",
+  finalMissing: "Esta reunión terminó sin acta final.",
+  closing: "El secretario está redactando el acta final…",
+  generateFinal: "Generar acta final",
+  regenerate: "Regenerar",
+  seeFinal: "Ver acta final",
+  meetingEnded: "Reunión terminada",
+  writtenWith: (n: number, total: number) => `Escrita con ${n} de ${total} puntos tratados`,
 };
 
 const en: typeof es = {
@@ -70,6 +84,20 @@ const en: typeof es = {
   owner: "Owner",
   pausing: "Will pause after this turn",
   back: "Rooms",
+  finalMinutes: "Final minutes",
+  executiveSummary: "Executive summary",
+  nextSteps: "Next steps",
+  openIssues: "Open issues",
+  due: "Due",
+  noNextSteps: "No next steps were agreed.",
+  finalPending: "The final minutes, with executive summary and next steps, are written when the meeting ends.",
+  finalMissing: "This meeting ended without final minutes.",
+  closing: "The secretary is writing the final minutes…",
+  generateFinal: "Generate final minutes",
+  regenerate: "Regenerate",
+  seeFinal: "See final minutes",
+  meetingEnded: "Meeting ended",
+  writtenWith: (n: number, total: number) => `Written with ${n} of ${total} points covered`,
 };
 
 export const t = (lang: Lang) => (lang === "en" ? en : es);

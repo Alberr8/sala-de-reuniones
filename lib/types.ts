@@ -49,11 +49,30 @@ export interface PointMinutes {
   closedBy: "agreement" | "max_turns" | "skipped" | "ended";
 }
 
+export interface NextStep {
+  action: string;
+  /** Empty when nobody was named. Never invented. */
+  owner: string;
+  /** Empty when no date was said. Free text as said in the meeting ("12/12", "antes del lanzamiento"). */
+  due: string;
+}
+
+/** Whole-meeting minutes, written once the meeting ends. */
+export interface FinalMinutes {
+  executiveSummary: string;
+  nextSteps: NextStep[];
+  openIssues: string[];
+  /** How many agenda points had minutes when this was written. */
+  pointsCovered: number;
+  generatedAt: string;
+}
+
 export type Activity =
   | { kind: "idle" }
   | { kind: "thinking"; seat: Seat }
   | { kind: "speaking"; seat: Seat; messageId: string }
-  | { kind: "secretary"; agendaIndex: number };
+  | { kind: "secretary"; agendaIndex: number }
+  | { kind: "closing" };
 
 export interface Room {
   id: string;
@@ -68,6 +87,8 @@ export interface Room {
   turnInPoint: number;
   messages: RoomMessage[];
   minutes: PointMinutes[];
+  /** Written when the meeting ends; absent in rooms created before this existed. */
+  finalMinutes?: FinalMinutes | null;
   activity: Activity;
   /** Asked from the UI; the runner applies it at the next safe moment. */
   pendingAction: "next" | "end" | null;

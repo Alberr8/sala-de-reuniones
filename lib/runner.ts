@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import type { PointMinutes, Room, RoomMessage, Seat } from "./types";
 import { MAX_TURNS_PER_POINT } from "./types";
 import { emit, getRoom, saveRoom } from "./store";
-import { splitAgreement, streamTurn, writeMinutes } from "./claude";
+import { splitAgreement, streamTurn, writeFinalMinutes, writeMinutes } from "./claude";
 import { participant } from "./prompts";
 
 /**
@@ -62,6 +62,22 @@ async function closePoint(room: Room, closedBy: PointMinutes["closedBy"]) {
   room.turnInPoint = 0;
   room.activity = { kind: "idle" };
   if (room.currentIndex >= room.agenda.length) room.status = "ended";
+  saveRoom(room);
+}
+
+/** Final secretary pass over the whole meeting. Runs once when the meeting ends. */
+async function closeMeeting(room: Room) {
+  room.activity = { kind: "closing" };
+  saveRoom(room);
+  try {
+    const f = await writeFinalMinutes(room);
+    room.finalMinutes = { ...f, pointsCovered: room.minutes.length, generatedAt: new Date().toISOString() };
+    room.lastError = null;
+  } catch (err) {
+    room.lastError = errorText(room, err);
+    console.error(err);
+  }
+  room.activity = { kind: "idle" };
   saveRoom(room);
 }
 
@@ -157,13 +173,18 @@ async function run(roomId: string) {
       room.status = "ended";
       room.activity = { kind: "idle" };
       saveRoom(room);
+      continue;
+    }
+    if (room.status === "ended") {
+      // Single attempt: on failure lastError is shown and a human can regenerate.
+      if (!room.finalMinutes) await closeMeeting(room);
       return;
     }
     if (room.status !== "running") return;
     if (room.currentIndex >= room.agenda.length) {
       room.status = "ended";
       saveRoom(room);
-      return;
+      continue;
     }
 
     const reason = closingReason(room);
