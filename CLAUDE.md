@@ -14,6 +14,7 @@ agenda y salen con acta y decisiones. Ver `README.md` para el funcionamiento.
 - **Modelo:** `claude-sonnet-5-5` (elegido por Alberto), definido en `lib/claude.ts`.
 - **Aislamiento:** cada Claude solo recibe su propio contexto (`lib/prompts.ts`). No romperlo.
 - **Toda función real tiene su versión demo**, para que la app siga siendo usable sin clave.
+- **Acceso:** nunca exponer la sala en la red sin `SALA_CLAVE` (`npm run dev` escucha en 127.0.0.1). Toda ruta nueva de API empieza con `denied()`.
 - **Subir a GitHub** solo con la skill `actualizar-github` (`npm run verify` + CHANGELOG + push).
 
 ## Mapa
@@ -22,4 +23,6 @@ agenda y salen con acta y decisiones. Ver `README.md` para el funcionamiento.
 - `lib/claude.ts`: llamadas al SDK (turno en streaming, acta estructurada) y el interruptor del modo demo.
 - `lib/store.ts`: un JSON por sala en `data/rooms/`, ficheros en `data/uploads/`, bus de eventos.
 - `app/api/rooms/**`: crear, control, mensaje, SSE (`stream`) y exportación.
+- `proxy.ts` + `lib/auth.ts` / `lib/auth-core.ts`: clave de acceso (`SALA_CLAVE`); cada ruta de API la vuelve a comprobar con `denied()`.
+- `tools/lan.mjs`: `npm run dev:lan`, abre la sala a la red solo si hay clave.
 - `components/RoomView.tsx` (sala) y `components/MeetingRoom.tsx` (ilustración SVG isométrica).

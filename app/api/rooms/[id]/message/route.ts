@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { denied } from "@/lib/auth";
 import crypto from "node:crypto";
 import { getRoom, saveRoom } from "@/lib/store";
 
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** A human writes in the room. Both Claudes read it on their next turn. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const no = await denied();
+  if (no) return no;
   const room = getRoom((await params).id);
   if (!room) return NextResponse.json({ error: "Sala no encontrada" }, { status: 404 });
   const { author, text } = (await req.json()) as { author?: string; text?: string };

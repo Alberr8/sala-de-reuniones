@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { denied } from "@/lib/auth";
 import { createRoom, listRooms, newId, saveUpload } from "@/lib/store";
 import type { Participant, Room, Seat } from "@/lib/types";
 
@@ -9,6 +10,8 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const ALLOWED = /\.(md|txt|pdf)$/i;
 
 export async function GET() {
+  const no = await denied();
+  if (no) return no;
   return NextResponse.json(
     listRooms().map((r) => ({
       id: r.id,
@@ -25,6 +28,8 @@ export async function GET() {
 
 /** multipart/form-data: "room" = JSON, files under "files_A" / "files_B". */
 export async function POST(req: Request) {
+  const no = await denied();
+  if (no) return no;
   const form = await req.formData();
   let body: {
     title?: string;

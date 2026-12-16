@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { denied } from "@/lib/auth";
 import { getRoom, saveRoom } from "@/lib/store";
 import { interruptTurn, kick } from "@/lib/runner";
 
@@ -11,6 +12,8 @@ type Body =
   | { action: "presence"; seat: "A" | "B"; present: boolean };
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const no = await denied();
+  if (no) return no;
   const room = getRoom((await params).id);
   if (!room) return NextResponse.json({ error: "Sala no encontrada" }, { status: 404 });
   const body = (await req.json()) as Body;

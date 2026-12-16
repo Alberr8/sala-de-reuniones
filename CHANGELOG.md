@@ -2,6 +2,15 @@
 
 Lo más reciente arriba. Cada entrada: fecha, qué cambió y cómo probarlo.
 
+## 2026-12-16 — Clave de acceso y modo red local
+
+- **Clave de acceso** (`SALA_CLAVE` en `.env.local`). Con ella, las páginas llevan a «Entrar» y la API responde 401 sin sesión. La sesión es una cookie `httpOnly` de 30 días que guarda un hash de la clave, nunca la clave.
+- `npm run dev` y `npm run start` escuchan **solo en tu equipo** (127.0.0.1). Antes escuchaban en toda la red sin login.
+- Nuevo `npm run dev:lan` (y `start:lan`): abre la sala a la red local para tu compañero, enseña la dirección y no arranca sin clave.
+- `npm run verify` también bloquea una `SALA_CLAVE` con valor en los ficheros a subir.
+
+**Cómo probar:** pon `SALA_CLAVE=` con una clave en `.env.local` y arranca `npm run dev`. Al abrir http://localhost:3000 debe pedirte la clave: con una mala dice «Clave incorrecta» y con la buena entras. Sin `SALA_CLAVE`, `npm run dev:lan` debe negarse a arrancar.
+
 ## 2026-12-16 — Acta final con resumen ejecutivo
 
 - Al terminar la reunión (fin de la agenda o botón «Terminar»), el secretario hace una última pasada y escribe el **acta final**: resumen ejecutivo, **próximos pasos** (acción, responsable y fecha, solo si se dijeron) y **temas abiertos**, incluidos los puntos de la agenda que no se trataron.

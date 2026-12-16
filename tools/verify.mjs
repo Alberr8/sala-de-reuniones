@@ -35,6 +35,7 @@ const secretPatterns = [
   [/gh[pousr]_[A-Za-z0-9]{20,}/, "token de GitHub"],
   // A value on the same line, ignoring the "sk-ant-..." placeholder used in docs.
   [/ANTHROPIC_API_KEY[ \t]*=[ \t]*(?!sk-ant-\.\.\.)[^\s#"'`]{8,}/, "ANTHROPIC_API_KEY con valor"],
+  [/SALA_CLAVE[ \t]*=[ \t]*[^\s#"'`]{4,}/, "SALA_CLAVE con valor"],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "clave privada"],
 ];
 let secretHits = 0;

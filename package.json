@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H 127.0.0.1",
+    "dev:lan": "node tools/lan.mjs dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -H 127.0.0.1",
+    "start:lan": "node tools/lan.mjs start",
     "typecheck": "tsc --noEmit",
     "verify": "node tools/verify.mjs"
   },

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { authorizedNow } from "@/lib/auth";
 import { listRooms } from "@/lib/store";
 import { isDemo } from "@/lib/claude";
 import { t } from "@/lib/i18n";
@@ -12,7 +14,8 @@ const statusTone: Record<string, string> = {
   ended: "bg-ink/10 text-ink",
 };
 
-export default function Home() {
+export default async function Home() {
+  if (!(await authorizedNow())) redirect("/login");
   const rooms = listRooms();
   const demo = isDemo();
   const s = t("es");

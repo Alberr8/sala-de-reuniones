@@ -1,4 +1,5 @@
 import { getRoom, subscribe } from "@/lib/store";
+import { denied } from "@/lib/auth";
 import type { RoomEvent } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -6,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 /** Server-Sent Events: a room snapshot on every change + text deltas while a Claude speaks. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const no = await denied();
+  if (no) return no;
   const { id } = await params;
   const room = getRoom(id);
   if (!room) return new Response("Sala no encontrada", { status: 404 });

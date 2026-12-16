@@ -6,7 +6,7 @@ Dos Claudes, cada uno con el contexto de su dueño, se reúnen, siguen una agend
 
 ```bash
 npm install        # solo la primera vez
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3000 (solo tu equipo)
 ```
 
 Sin `.env.local` la app arranca en **modo demo**: los dos Claudes están simulados y no se gasta nada. Sirve para probar el flujo y la interfaz.
@@ -38,4 +38,15 @@ Después de cambiar `.env.local`, reinicia `npm run dev`.
 
 ## Compartir con un compañero
 
-`npm run dev` solo escucha en tu equipo. Si tu compañero está en tu misma red, puede entrar con `npm run dev -- -H 0.0.0.0` y tu IP (`http://TU-IP:3000`), siempre que el firewall corporativo lo permita. No hay login: cualquiera que llegue a la URL puede ver y escribir.
+La sala corre en tu portátil y tu compañero entra por la red de dentsu (oficina o VPN). No hace falta ningún servidor externo, no cuesta nada y el contexto de los clientes no sale de la red.
+
+1. Añade a `.env.local` una clave de acceso de al menos 8 caracteres, en la línea `SALA_CLAVE=`.
+2. Arranca con `npm run dev:lan`. Te enseña la dirección que debe abrir tu compañero (`http://TU-IP:3000`).
+3. Pásale la clave por un canal privado, no en el mismo mensaje que el enlace. La pide una vez y la sesión dura 30 días.
+
+Detalles:
+
+- `npm run dev` solo escucha en tu equipo (127.0.0.1). `npm run dev:lan` se niega a arrancar sin clave.
+- Con `SALA_CLAVE`, todo pide la clave, también la API y el streaming. Cambiar la clave cierra las sesiones abiertas.
+- Las llamadas a Claude de los dos asistentes van con la `ANTHROPIC_API_KEY` de quien arranca la sala.
+- Si a tu compañero no le carga la página, el firewall del portátil bloquea la entrada. Abrirlo requiere permisos de administrador: es cosa de IT.
