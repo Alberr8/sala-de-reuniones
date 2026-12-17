@@ -8,8 +8,11 @@ import { AGREEMENT_MARK } from "@/lib/types";
 import { t } from "@/lib/i18n";
 import { isDaily } from "@/lib/daily";
 import { teamsText } from "@/lib/teams";
-import MeetingRoom from "./MeetingRoom";
+import RoomStage from "./RoomStage";
 import SeatEditor from "./SeatEditor";
+import OutlookDialog from "./OutlookDialog";
+import { slotLabel } from "@/lib/dates";
+import { seatStyle } from "@/lib/seats";
 
 type Tab = "conversation" | "minutes" | "decisions";
 interface Draft { id: string; seat: Seat; text: string }
@@ -20,11 +23,6 @@ function visibleDraft(text: string) {
   if (i >= 0 && AGREEMENT_MARK.startsWith(text.slice(i).trimEnd())) return text.slice(0, i);
   return text;
 }
-
-const seatStyle = {
-  A: { dot: "bg-robo-navy", text: "text-robo-navy", soft: "bg-robo-navy-soft", border: "border-robo-navy/25" },
-  B: { dot: "bg-robo-gold", text: "text-robo-gold", soft: "bg-robo-gold-soft", border: "border-robo-gold/25" },
-};
 
 const statusTone: Record<string, string> = {
   not_started: "bg-paper-2 text-ink-soft",
@@ -42,6 +40,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(true);
   const [editing, setEditing] = useState<Seat | null>(null);
+  const [outlook, setOutlook] = useState(false);
   const router = useRouter();
   const daily = isDaily(room);
 
@@ -108,7 +107,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
     if (res.ok) setText("");
   }
 
-  const p = (seat: Seat) => room.participants[seat === "A" ? 0 : 1];
+  const p = (seat: Seat) => room.participants.find((x) => x.seat === seat) ?? room.participants[0];
   const mySeat: Seat = room.participants.find((x) => x.humanName === writeAs)?.seat ?? "A";
   const decisions = useMemo(
     () => room.minutes.flatMap((m) => m.decisions.map((d) => ({ ...d, agendaIndex: m.agendaIndex, point: m.title }))),
@@ -148,6 +147,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
               <h1 className="truncate font-serif text-2xl">{room.title}</h1>
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusTone[room.status]}`}>{s.status[room.status]}</span>
               {daily && <span className="rounded-full border border-gold/50 bg-gold-soft px-2.5 py-0.5 text-xs font-medium">🗓️ {s.daily}</span>}
+              {room.scheduledAt && <span className="rounded-full border border-line bg-white/70 px-2.5 py-0.5 text-xs" suppressHydrationWarning>{s.scheduled(slotLabel(room.scheduledAt, room.lang))}</span>}
               {demo && <span title={s.demoHint} className="rounded-full border border-moss/40 bg-moss/10 px-2.5 py-0.5 text-xs text-moss">{s.demo}</span>}
               {!connected && <span className="text-xs text-crimson">● …</span>}
             </div>
@@ -180,6 +180,9 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
             <button onClick={() => setEditing(mySeat)} className="rounded-full border border-line bg-white/70 px-4 py-2 text-sm hover:bg-paper-2" title={s.editClaudes}>
               ✎ {s.editClaudes}
             </button>
+            <button onClick={() => setOutlook(true)} className="rounded-full border border-line bg-white/70 px-4 py-2 text-sm hover:bg-paper-2">
+              📅 {s.outlook}
+            </button>
             <a href={`/api/rooms/${room.id}/export`} className="rounded-full border border-line bg-white/70 px-4 py-2 text-sm hover:bg-paper-2">
               ⤓ {s.export}
             </a>
@@ -203,7 +206,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
         {/* Left: illustration */}
         <section className="hidden min-h-0 flex-col border-r border-line bg-gradient-to-b from-paper to-paper-2/60 p-4 lg:flex">
           <div className="min-h-0 flex-1">
-            <MeetingRoom room={room} />
+            <RoomStage room={room} />
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs">
             {room.participants.map((x) => (
@@ -342,7 +345,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
 
           {/* Human input */}
           <form onSubmit={send} className="border-t border-line bg-paper px-4 py-3">
-            <div className="mb-2 flex items-center gap-2 text-xs text-ink-soft">
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
               <span>{room.lang === "en" ? "Write as" : "Escribir como"}</span>
               {room.participants.map((x) => (
                 <button
@@ -373,6 +376,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
           </form>
         </section>
       </div>
+      {outlook && <OutlookDialog room={room} onClose={() => setOutlook(false)} copy={copyText} />}
       {editing && <SeatEditor key={editing} room={room} initialSeat={editing} me={writeAs} onClose={() => setEditing(null)} />}
     </div>
   );
@@ -536,7 +540,7 @@ function Message({ m, room, typing }: { m: RoomMessage; room: Room; typing?: boo
   }
   if (m.speaker === "system") return <p className="text-center text-xs text-ink-soft">{m.text}</p>;
   const st = seatStyle[m.speaker];
-  const p = room.participants[m.speaker === "A" ? 0 : 1];
+  const p = room.participants.find((x) => x.seat === m.speaker) ?? room.participants[0];
   return (
     <div className="flex gap-3">
       <div className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${st.soft} ${st.text} text-sm font-bold`} aria-hidden>

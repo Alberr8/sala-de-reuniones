@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { Seat } from "@/lib/types";
 import { denied } from "@/lib/auth";
 import { getRoom, saveRoom } from "@/lib/store";
 import { interruptTurn, kick } from "@/lib/runner";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 type Body =
   | { action: "start" | "pause" | "next" | "end" | "final" }
   | { action: "lang"; lang: "es" | "en" }
-  | { action: "presence"; seat: "A" | "B"; present: boolean };
+  | { action: "presence"; seat: Seat; present: boolean };
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const no = await denied();

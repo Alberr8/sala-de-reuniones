@@ -1,5 +1,6 @@
 import type { Room } from "./types";
 import { isDaily } from "./daily";
+import { joinNames } from "./prompts";
 
 /**
  * Texto listo para pegar en un canal de Teams: título, asistentes, resumen,
@@ -9,10 +10,9 @@ export function teamsText(room: Room): string {
   const en = room.lang === "en";
   const daily = isDaily(room);
   const f = room.finalMinutes;
-  const [a, b] = room.participants;
   const out: string[] = [];
   out.push(`${daily ? "🗓️" : "📋"} ${room.title}`);
-  out.push(`${en ? "With" : "Con"} ${a.humanName} (${a.claudeRole}) ${en ? "and" : "y"} ${b.humanName} (${b.claudeRole})`, "");
+  out.push(`${en ? "With" : "Con"} ${joinNames(room.participants.map((p) => `${p.humanName} (${p.claudeRole})`), room.lang)}`, "");
   if (!f) {
     out.push(en ? "(The final minutes have not been written yet.)" : "(El acta final aún no se ha escrito.)");
     return out.join("\n");

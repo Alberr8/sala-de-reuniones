@@ -1,6 +1,6 @@
 import type { PointMinutes, Room, RoomMessage, Seat } from "./types";
-import { AGREEMENT_MARK } from "./types";
-import { other, participant } from "./prompts";
+import { AGREEMENT_MARK, isClaude } from "./types";
+import { joinNames, participant } from "./prompts";
 import type { FinalMinutesResult, MinutesResult, TurnResult } from "./claude";
 
 /*
@@ -52,13 +52,16 @@ function relevantFacts(all: string[], point: string): string[] {
 }
 
 
-function buildTurn(room: Room, seat: Seat): string {
+export function buildTurn(room: Room, seat: Seat): string {
   const en = room.lang === "en";
   const me = participant(room, seat);
-  const them = participant(room, other(seat));
+  // The Claude this one addresses: the next at the table.
+  const seats = room.participants;
+  const them = seats[(seats.findIndex((p) => p.seat === seat) + 1) % seats.length];
+  const n = seats.length;
   const point = room.agenda[room.currentIndex];
   const pointMsgs = room.messages.filter((m) => m.agendaIndex === room.currentIndex);
-  const claudeTurns = pointMsgs.filter((m) => m.speaker === "A" || m.speaker === "B").length;
+  const claudeTurns = pointMsgs.filter((m) => isClaude(m.speaker)).length;
   const mine = relevantFacts(facts(me.contextText), point);
   const pick = (n: number) => mine[(n + room.currentIndex * 2) % Math.max(mine.length, 1)] ?? (en ? "I have no data on this in my notes" : "no tengo datos sobre esto en mis notas");
 
@@ -76,12 +79,13 @@ function buildTurn(room: Room, seat: Seat): string {
     : "";
 
   if (room.format === "daily") {
-    // Short arc that fits the 4 turns of a daily: open, answer, propose, agree.
+    // Short arc that fits the two rounds of a daily: open, everyone answers, propose, all agree.
     const pending = room.carryOver?.items ?? [];
     const carry = room.currentIndex === 0 && claudeTurns === 0 && pending.length
       ? en ? ` From the previous daily, still pending: ${pending[0]}.` : ` De la daily anterior seguía pendiente: ${pending[0]}.`
       : "";
-    switch (claudeTurns) {
+    const step = claudeTurns === 0 ? 0 : claudeTurns < n ? 1 : claudeTurns === n ? 2 : 3;
+    switch (step) {
       case 0:
         return en
           ? `${humanLine}Point ${room.currentIndex + 1}, "${point}".${carry} From ${me.claudeRole}: ${pick(0)}.${fileLine} ${them.claudeName}, how is your side?`
@@ -105,7 +109,8 @@ function buildTurn(room: Room, seat: Seat): string {
     }
   }
 
-  switch (claudeTurns) {
+  const step = claudeTurns === 0 ? 0 : claudeTurns < n ? 1 : claudeTurns === n ? 2 : claudeTurns === n + 1 ? 3 : 4;
+  switch (step) {
     case 0:
       return en
         ? `${humanLine}Opening point ${room.currentIndex + 1}, "${point}". From ${me.claudeRole}: ${pick(0)}.${fileLine} ${them.claudeName}, what do you have on your side that affects this?`
@@ -166,12 +171,11 @@ export async function demoMinutes(room: Room, closedBy: PointMinutes["closedBy"]
   const proposals = all.filter((s) => /^(Propuesta|Proposal):/i.test(s) || /(Propuesta|Proposal):/.test(s));
   const questions = all.filter((s) => s.endsWith("?"));
   const agreed = closedBy === "agreement";
-  const a = participant(room, "A");
-  const b = participant(room, "B");
+  const names = joinNames(room.participants.map((p) => p.claudeName), room.lang);
   return {
     summary: en
-      ? `${a.claudeName} and ${b.claudeName} discussed "${point}" in ${msgs.length} messages, each bringing data from their own side. ${agreed ? "They reached agreement." : "The point closed without full agreement."} (Demo-mode minutes.)`
-      : `${a.claudeName} y ${b.claudeName} trataron «${point}» en ${msgs.length} mensajes, cada uno con datos de su lado. ${agreed ? "Llegaron a un acuerdo." : "El punto se cerró sin acuerdo completo."} (Acta de modo demo.)`,
+      ? `${names} discussed "${point}" in ${msgs.length} messages, each bringing data from their own side. ${agreed ? "They reached agreement." : "The point closed without full agreement."} (Demo-mode minutes.)`
+      : `${names} trataron «${point}» en ${msgs.length} mensajes, cada uno con datos de su lado. ${agreed ? "Llegaron a un acuerdo." : "El punto se cerró sin acuerdo completo."} (Acta de modo demo.)`,
     decisions: agreed
       ? proposals.map((p) => { const d = p.replace(/^.*?(Propuesta|Proposal):\s*/i, ""); return { text: d.charAt(0).toUpperCase() + d.slice(1), owner: "" }; })
       : [],
@@ -197,10 +201,10 @@ export async function demoFinalMinutes(room: Room): Promise<FinalMinutesResult> 
     });
   // In a daily, the blockers each Claude reported ("Bloqueo: …") are the open issues.
   const blockers = room.format === "daily"
-    ? [...new Set(room.messages.filter((m) => m.speaker === "A" || m.speaker === "B")
+    ? [...new Set(room.messages.filter((m) => isClaude(m.speaker))
         .flatMap((m) => sentences([m]))
         .map((x) => x.match(/(?:Bloqueo|Blocker)s?:\s*(.+)$/i)?.[1]?.trim())
-        .filter((x): x is string => !!x)
+        .filter((x): x is string => !!x && !/^(ninguno|none|no hay|nothing)\b/i.test(x))
         .map((x) => x.charAt(0).toUpperCase() + x.slice(1)))]
     : [];
   const openIssues = [

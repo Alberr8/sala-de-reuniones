@@ -72,8 +72,9 @@ Comprueba ficheros prohibidos, secretos, TypeScript y build. Debe terminar en `�
 Cualquier `✗` bloquea la subida.
 
 Si el cambio es visible en la interfaz, probarlo en modo demo con `npm run dev`. Si es la
-ilustración (`components/MeetingRoom.tsx`), renderizarla también a PNG y mirarla; Edge headless
-no funciona en este portátil. Decir en el informe qué se probó y qué no.
+sala (`components/MeetingRoom3D.tsx` o `MeetingRoom.tsx`), hacer una captura con Edge headless
+(playwright-core, `channel: "msedge"`, `waitUntil: "load"` porque el SSE no deja la red en reposo)
+y mirarla. Decir en el informe qué se probó y qué no.
 
 ## 4. Project manager: ¿está completo?
 

@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import type { PointMinutes, Room, RoomMessage, Seat } from "./types";
-import { maxTurns } from "./types";
+import { closingReason, nextSeat, pointMessages } from "./turns";
 import { emit, getRoom, saveRoom } from "./store";
 import { splitAgreement, streamTurn, writeFinalMinutes, writeMinutes } from "./claude";
 import { participant } from "./prompts";
@@ -25,20 +25,6 @@ export function interruptTurn(roomId: string) {
 
 function isAbort(err: unknown) {
   return err instanceof Error && (err.name === "AbortError" || err.name === "APIUserAbortError" || /abort/i.test(err.message));
-}
-
-function pointMessages(room: Room) {
-  return room.messages.filter((m) => m.agendaIndex === room.currentIndex);
-}
-
-/** Close when the last two Claude turns (one each) both marked agreement, or turns ran out. */
-function closingReason(room: Room): PointMinutes["closedBy"] | null {
-  // Agreement first: when both happen on the last allowed turn, the point closed by agreement.
-  const claudeMsgs = pointMessages(room).filter((m) => m.speaker === "A" || m.speaker === "B");
-  const [prev, last] = claudeMsgs.slice(-2);
-  if (prev && last && prev.speaker !== last.speaker && prev.agreed && last.agreed) return "agreement";
-  if (room.turnInPoint >= maxTurns(room)) return "max_turns";
-  return null;
 }
 
 async function closePoint(room: Room, closedBy: PointMinutes["closedBy"]) {
@@ -193,8 +179,6 @@ async function run(roomId: string) {
       await closePoint(room, reason);
       continue;
     }
-    // Claude A opens each point; then they alternate.
-    const seat: Seat = room.turnInPoint % 2 === 0 ? "A" : "B";
-    await takeTurn(room, seat);
+    await takeTurn(room, nextSeat(room));
   }
 }

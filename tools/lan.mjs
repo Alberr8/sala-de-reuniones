@@ -65,7 +65,8 @@ const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
 const child = spawn(process.execPath, [nextBin, mode, "-H", "0.0.0.0", ...extra], {
   cwd: root,
   stdio: "inherit",
-  env: process.env,
+  // Links that leave the app (Outlook invitations) point to the LAN address, not to localhost.
+  env: { ...process.env, SALA_PUBLIC_URL: process.env.SALA_PUBLIC_URL || (ips[0] ? `http://${ips[0]}:${port}` : "") },
 });
 child.on("exit", (code) => process.exit(code ?? 0));
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => child.kill(sig));

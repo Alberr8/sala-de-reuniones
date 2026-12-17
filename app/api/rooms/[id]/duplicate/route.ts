@@ -28,7 +28,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
         return []; // fichero que ya no está en disco: se omite
       }
     }),
-  })) as [Participant, Participant];
+  }));
 
   const daily = isDaily(src);
   const items = daily ? carryOverItems(src) : [];

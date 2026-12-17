@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reunión con Claude</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  :root { --ink:#1e1a17; --soft:#6b6159; --line:#e5dac8; --paper:#fbf8f2; --crimson:#c8102e; --crimson-dark:#9c0b23; --gold:#b08d57; --moss:#3f7a5a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--paper); }
+  header { padding:16px 16px 12px; border-bottom:2px solid var(--gold); background:#fff; }
+  header p { margin:0; font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--crimson); }
+  h1 { margin:2px 0 0; font:600 20px/1.2 "Bodoni MT", Didot, Georgia, serif; }
+  main { padding:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+  .muted { color:var(--soft); font-size:13px; }
+  .people { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .people span { border:1px solid var(--line); border-radius:999px; padding:2px 10px; font-size:12px; background:var(--paper); }
+  fieldset { border:0; padding:0; margin:0 0 12px; display:grid; gap:8px; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; border:2px solid var(--line); border-radius:12px; padding:10px 12px; background:#fff; cursor:pointer; }
+  label.opt:has(input:checked) { border-color:var(--crimson); }
+  label.opt b { display:block; }
+  input[type=password] { width:100%; font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; }
+  button, a.btn { display:inline-flex; align-items:center; justify-content:center; min-height:40px; width:100%; border:0; border-radius:999px; padding:0 16px; font:600 14px "Segoe UI", system-ui, sans-serif; background:var(--crimson); color:#fff; cursor:pointer; text-decoration:none; }
+  button:hover, a.btn:hover { background:var(--crimson-dark); }
+  button:disabled { opacity:.5; cursor:default; }
+  a.btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); margin-top:8px; }
+  .ok { color:var(--moss); font-weight:600; }
+  .err { color:var(--crimson); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <p>Sala de reuniones</p>
+  <h1 id="h">Reunión con Claude</h1>
+</header>
+<main>
+  <section id="loading" class="muted">Leyendo la reunión…</section>
+
+  <section id="outside" hidden>
+    <div class="card">
+      <p>Este panel se abre desde una reunión de Outlook, con el botón <b>Reunión con Claude</b>.</p>
+      <p class="muted">Si lo ves en el navegador, el complemento está bien servido: ahora añádelo en Outlook desde <a href="/outlook/manifest.xml">el manifiesto</a>.</p>
+    </div>
+  </section>
+
+  <!-- Organizer, editing the meeting -->
+  <section id="compose" hidden>
+    <div class="card">
+      <b id="subject"></b>
+      <p class="muted" id="when"></p>
+      <div class="people" id="people"></div>
+      <p class="muted" id="peopleNote" style="margin:6px 0 0"></p>
+    </div>
+    <div id="already" class="card" hidden>
+      <p class="ok">Esta reunión ya tiene sala.</p>
+      <a class="btn ghost" id="alreadyLink" target="_blank" rel="noopener">Abrir la sala</a>
+    </div>
+    <form id="form">
+      <fieldset>
+        <label class="opt"><input type="radio" name="format" value="daily" checked><span><b>Daily de sincronización</b><span class="muted">Hecho, hoy y bloqueos. Turnos cortos y parte para Teams.</span></span></label>
+        <label class="opt"><input type="radio" name="format" value="meeting"><span><b>Reunión con agenda</b><span class="muted">La agenda sale de las líneas con guion o número de la convocatoria.</span></span></label>
+      </fieldset>
+      <div id="keyBox" class="card" hidden>
+        <label for="key"><b>Clave de acceso de la sala</b></label>
+        <input id="key" type="password" autocomplete="off">
+        <p class="muted" style="margin:6px 0 0">Se guarda solo en este Outlook.</p>
+      </div>
+      <button id="create" type="submit">Crear sala y añadir el enlace</button>
+      <p id="error" class="err" role="alert"></p>
+    </form>
+    <div id="done" class="card" hidden>
+      <p class="ok">Sala creada. El enlace ya está al principio de la convocatoria.</p>
+      <p class="muted">Envía la reunión como siempre. Cada persona abre el enlace y prepara el contexto de su Claude antes de la hora.</p>
+      <a class="btn ghost" id="doneLink" target="_blank" rel="noopener">Abrir la sala</a>
+    </div>
+  </section>
+
+  <!-- Attendee (or organizer reading a sent meeting) -->
+  <section id="read" hidden>
+    <div class="card">
+      <b id="rSubject"></b>
+      <p class="muted" id="rWhen"></p>
+    </div>
+    <div id="rFound" class="card" hidden>
+      <p>Esta reunión tiene sala de Claude. Entra antes de la hora y cuéntale a tu Claude lo que tiene que saber de tu equipo.</p>
+      <a class="btn" id="rLink" target="_blank" rel="noopener">Preparar mi Claude</a>
+    </div>
+    <div id="rNone" class="card" hidden>
+      <p class="muted">Esta reunión no tiene sala de Claude. Quien la organiza puede crearla con el botón <b>Reunión con Claude</b> al editarla.</p>
+    </div>
+  </section>
+</main>
+<script src="taskpane.js"></script>
+</body>
+</html>

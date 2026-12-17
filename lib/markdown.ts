@@ -1,5 +1,6 @@
 import type { Room } from "./types";
 import { isDaily } from "./daily";
+import { attendees } from "./prompts";
 
 export function allDecisions(room: Room) {
   return room.minutes.flatMap((m) => m.decisions.map((d) => ({ ...d, agendaIndex: m.agendaIndex, point: m.title })));
@@ -7,7 +8,6 @@ export function allDecisions(room: Room) {
 
 export function toMarkdown(room: Room): string {
   const en = room.lang === "en";
-  const [a, b] = room.participants;
   const date = new Date(room.updatedAt).toLocaleDateString(en ? "en-GB" : "es-ES", { day: "numeric", month: "long", year: "numeric" });
   const closed: Record<string, string> = en
     ? { agreement: "agreement", max_turns: "turn limit", skipped: "skipped by a human", ended: "meeting ended" }
@@ -21,7 +21,7 @@ export function toMarkdown(room: Room): string {
   out.push(`# ${L.doc} — ${room.title}`, "");
   if (room.description) out.push(room.description, "");
   out.push(`- **${en ? "Date" : "Fecha"}:** ${date}`);
-  out.push(`- **${en ? "Attendees" : "Asistentes"}:** ${a.humanName} ${en ? "with" : "con"} ${a.claudeName} (${a.claudeRole}); ${b.humanName} ${en ? "with" : "con"} ${b.claudeName} (${b.claudeRole})`);
+  out.push(`- **${en ? "Attendees" : "Asistentes"}:** ${attendees(room)}`);
   out.push(`- **${en ? "Points covered" : "Puntos tratados"}:** ${room.minutes.length}/${room.agenda.length}`, "");
   if (room.carryOver?.items.length) {
     out.push(`## ${en ? "Carried over from" : "Viene de"} ${room.carryOver.fromTitle}`, "");

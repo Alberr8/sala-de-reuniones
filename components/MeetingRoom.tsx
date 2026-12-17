@@ -340,7 +340,7 @@ function Whiteboard({ room, en, ended, secretary, closing }: { room: Room; en: b
   );
 }
 
-function Robot({ seat, x, y, speaking, thinking }: { seat: Seat; x: number; y: number; speaking: boolean; thinking: boolean }) {
+function Robot({ seat, x, y, speaking, thinking }: { seat: "A" | "B"; x: number; y: number; speaking: boolean; thinking: boolean }) {
   const c = COLORS[seat];
   const face = seat === "A" ? 3 : -3; // look towards the other robot
   const bubbleX = -32;

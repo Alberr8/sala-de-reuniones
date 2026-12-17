@@ -2,6 +2,20 @@
 
 Lo más reciente arriba. Cada entrada: fecha, qué cambió y cómo probarlo.
 
+## 2026-12-17 — De 2 a 6 participantes, sala en 3D y Outlook
+
+- **De 2 a 6 participantes por sala.** «Nueva sala» tiene «+ Añadir participante» y ✕ para quitar. Cada asiento tiene su color (azul marino, dorado, verde azulado, ciruela, musgo y cobre).
+- **Turnos para grupos** (`lib/turns.ts`), con ideas de AutoGen: primero habla cada Claude una vez, empezando por uno distinto en cada punto. Después, si un Claude nombra a otro, ese contesta a continuación. El punto se cierra cuando el último turno de cada Claude lleva `[ACUERDO]`, o tras 3 rondas (2 en una daily). Con 2 personas salen los mismos 6 y 4 turnos de antes.
+- Los prompts presentan a todos los asistentes y piden nombrar al Claude al que se pregunta. El secretario, el acta final, el parte, el texto para Teams y la exportación listan a todos.
+- La **daily de ejemplo** es ahora de 4 equipos: automatización, creatividad, datos y calidad.
+- **Sala en 3D** (three.js + React Three Fiber) en la sala y en la portada: un robot por asiento, placas con nombre y presencia, burbuja sobre quien habla, agenda en la pizarra, skyline al atardecer y cámara que se gira. Sin WebGL sale la ilustración plana.
+- **Outlook, enlace en la convocatoria:** botón «📅 Outlook» en la sala para descargar la convocatoria (.ics) con el enlace, e importación de una reunión `.ics` en «Nueva sala» (título, hora, agenda y personas; «Riesgo, Alberto» pasa a «Alberto Riesgo»). La hora queda en la sala y se ve en la cabecera y en la lista.
+- **Outlook, complemento «Reunión con Claude»:** manifiesto en `/outlook/manifest.xml`, panel en `/outlook/taskpane.html`, API `/api/outlook/room` y `npm run outlook` (puente https en `https://localhost:3443`). El organizador crea la sala desde la convocatoria y el enlace se añade arriba; los invitados tienen «Abrir sala de Claude». Dentro de Outlook, la clave de acceso va en la cabecera `x-sala-clave`, con la misma espera de 800 ms si es incorrecta.
+- `npm run dev:lan` pone la dirección de red en los enlaces de las convocatorias (`SALA_PUBLIC_URL`).
+- En modo demo, «Bloqueo: ninguno» ya no cuenta como bloqueo.
+
+**Cómo probar:** en modo demo, «Ver una daily de ejemplo» → «Empezar reunión». Deben hablar los 4 Claudes por turnos, la burbuja debe moverse de robot en robot y el parte debe salir con 3 compromisos. En la sala, «📅 Outlook» → «Descargar convocatoria» y abre el .ics. El complemento necesita el certificado de Office y `npm run outlook` (pasos en el README).
+
 ## 2026-12-17 — Formato Daily, parte para Teams y portada nueva
 
 - **Formato «Daily de sincronización»** al crear una sala: agenda fija (hecho, hoy, bloqueos), como mucho 4 turnos por punto y Claudes de 2–3 frases. El acta final pasa a ser el **parte de la daily**: cómo estamos, compromisos de hoy y bloqueos.

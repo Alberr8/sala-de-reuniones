@@ -1,6 +1,18 @@
 export type Lang = "es" | "en";
 export type MeetingStatus = "not_started" | "running" | "paused" | "ended";
-export type Seat = "A" | "B";
+export type Seat = "A" | "B" | "C" | "D" | "E" | "F";
+/** Asientos en orden de mesa. Una sala tiene entre MIN_PARTICIPANTS y MAX_PARTICIPANTS. */
+export const SEATS: Seat[] = ["A", "B", "C", "D", "E", "F"];
+export const MIN_PARTICIPANTS = 2;
+export const MAX_PARTICIPANTS = 6;
+
+export function isSeat(x: unknown): x is Seat {
+  return typeof x === "string" && (SEATS as string[]).includes(x);
+}
+
+export function isClaude(speaker: RoomMessage["speaker"]): speaker is Seat {
+  return isSeat(speaker);
+}
 
 export interface ContextFile {
   id: string;
@@ -91,8 +103,13 @@ export interface Room {
   /** Ausente en salas antiguas: cuentan como "meeting". */
   format?: RoomFormat;
   carryOver?: CarryOver | null;
+  /** When the meeting is in the calendar (ISO), if it came from or went to Outlook. */
+  scheduledAt?: string | null;
+  /** Length in minutes of that calendar slot. */
+  durationMin?: number | null;
   agenda: string[];
-  participants: [Participant, Participant];
+  /** Entre 2 y 6, en orden de asiento (A, B, C…). */
+  participants: Participant[];
   status: MeetingStatus;
   lang: Lang;
   currentIndex: number;
@@ -114,10 +131,11 @@ export type RoomEvent =
   | { type: "room"; room: Room }
   | { type: "delta"; messageId: string; seat: Seat; text: string };
 
-export const MAX_TURNS_PER_POINT = 6;
-export const DAILY_MAX_TURNS_PER_POINT = 4;
+/** Rondas por punto: en cada ronda habla cada Claude una vez. Con 2 personas salen 6 turnos (reunión) y 4 (daily). */
+export const MAX_ROUNDS_PER_POINT = 3;
+export const DAILY_MAX_ROUNDS_PER_POINT = 2;
 
-export function maxTurns(room: Pick<Room, "format">): number {
-  return room.format === "daily" ? DAILY_MAX_TURNS_PER_POINT : MAX_TURNS_PER_POINT;
+export function maxTurns(room: Pick<Room, "format" | "participants">): number {
+  return (room.format === "daily" ? DAILY_MAX_ROUNDS_PER_POINT : MAX_ROUNDS_PER_POINT) * room.participants.length;
 }
 export const AGREEMENT_MARK = "[ACUERDO]";

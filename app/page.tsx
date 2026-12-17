@@ -5,7 +5,8 @@ import { listRooms } from "@/lib/store";
 import { isDemo } from "@/lib/claude";
 import { t } from "@/lib/i18n";
 import { seedDaily } from "@/lib/seed";
-import MeetingRoom from "@/components/MeetingRoom";
+import { slotLabel } from "@/lib/dates";
+import RoomStage from "@/components/RoomStage";
 import SampleDailyButton from "@/components/SampleDailyButton";
 import type { Room } from "@/lib/types";
 
@@ -18,7 +19,7 @@ function heroRoom(): Room {
     currentIndex: 1,
     minutes: [{ agendaIndex: 0, title: r.agenda[0], summary: "", decisions: [], openQuestions: [], closedBy: "agreement" }],
     activity: { kind: "speaking", seat: "A", messageId: "hero" },
-    participants: [r.participants[0], { ...r.participants[1], humanPresent: true }],
+    participants: r.participants.map((p, i) => ({ ...p, humanPresent: i !== 3 })),
   };
 }
 
@@ -73,8 +74,8 @@ export default async function Home() {
             <SampleDailyButton />
           </div>
         </div>
-        <div className="mx-auto w-full max-w-md lg:max-w-none">
-          <MeetingRoom room={heroRoom()} />
+        <div className="mx-auto h-[340px] w-full max-w-xl sm:h-[420px] lg:max-w-none">
+          <RoomStage room={heroRoom()} />
         </div>
       </header>
 
@@ -103,6 +104,7 @@ export default async function Home() {
                   <h2 className="font-serif text-xl leading-snug group-hover:text-crimson">{r.title}</h2>
                   <span className="flex shrink-0 gap-1.5">
                     {r.format === "daily" && <span className="rounded-full border border-gold/50 bg-gold-soft px-2.5 py-0.5 text-xs font-medium">🗓️ Daily</span>}
+                    {r.scheduledAt && <span className="rounded-full border border-line px-2.5 py-0.5 text-xs text-ink-soft">📅 {slotLabel(r.scheduledAt, r.lang)}</span>}
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusTone[r.status]}`}>{s.status[r.status]}</span>
                   </span>
                 </div>

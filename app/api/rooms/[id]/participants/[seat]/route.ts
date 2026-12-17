@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { denied } from "@/lib/auth";
 import { getRoom, newId, removeUpload, saveRoom, saveUpload } from "@/lib/store";
 import { filesFrom, uploadError } from "@/lib/uploads";
-import type { Seat } from "@/lib/types";
+import { isSeat } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,9 +19,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const no = await denied();
   if (no) return no;
   const { id, seat } = await params;
-  if (seat !== "A" && seat !== "B") return NextResponse.json({ error: "Asiento no válido" }, { status: 400 });
   const room = getRoom(id);
   if (!room) return NextResponse.json({ error: "Sala no encontrada" }, { status: 404 });
+  const index = room.participants.findIndex((x) => x.seat === seat);
+  if (!isSeat(seat) || index < 0) return NextResponse.json({ error: "Asiento no válido" }, { status: 400 });
 
   if (room.status === "ended") {
     return NextResponse.json({ error: "La reunión ya terminó: ya no se puede cambiar el contexto." }, { status: 409 });
@@ -49,12 +50,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: `El contexto escrito supera ${MAX_CONTEXT_CHARS.toLocaleString("es-ES")} caracteres: súbelo como fichero.` }, { status: 400 });
   }
 
-  const index = (seat as Seat) === "A" ? 0 : 1;
   const p = room.participants[index];
-  const other = room.participants[1 - index];
   // Los mensajes humanos se identifican por el nombre: tienen que ser distintos.
-  if (humanName.toLocaleLowerCase() === other.humanName.toLocaleLowerCase()) {
-    return NextResponse.json({ error: `«${humanName}» ya es el otro participante. Usa un nombre distinto.` }, { status: 400 });
+  if (room.participants.some((o, i) => i !== index && o.humanName.toLocaleLowerCase() === humanName.toLocaleLowerCase())) {
+    return NextResponse.json({ error: `«${humanName}» ya es otro participante. Usa un nombre distinto.` }, { status: 400 });
   }
 
   const added = filesFrom(form, "files");

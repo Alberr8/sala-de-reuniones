@@ -9,13 +9,17 @@
     "start": "next start -H 127.0.0.1",
     "start:lan": "node tools/lan.mjs start",
     "typecheck": "tsc --noEmit",
-    "verify": "node tools/verify.mjs"
+    "verify": "node tools/verify.mjs",
+    "outlook": "node tools/outlook.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "three": "^0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -23,6 +27,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"

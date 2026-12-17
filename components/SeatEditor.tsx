@@ -3,14 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { Room, Seat } from "@/lib/types";
 import { t } from "@/lib/i18n";
+import { seatStyle } from "@/lib/seats";
 
 const input =
   "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none transition focus:border-crimson focus:ring-2 focus:ring-crimson/20 disabled:bg-paper-2/60";
 
-const seatTone = {
-  A: { dot: "bg-robo-navy", ring: "border-robo-navy", text: "text-robo-navy" },
-  B: { dot: "bg-robo-gold", ring: "border-robo-gold", text: "text-robo-gold" },
-};
+const seatTone = seatStyle;
 
 /**
  * Ventana para que cada persona edite su asiento: su nombre, su Claude y el contexto que solo
@@ -19,7 +17,7 @@ const seatTone = {
 export default function SeatEditor({ room, initialSeat, me, onClose }: { room: Room; initialSeat: Seat; me: string; onClose: () => void }) {
   const s = t(room.lang);
   const [seat, setSeat] = useState<Seat>(initialSeat);
-  const p = room.participants[seat === "A" ? 0 : 1];
+  const p = room.participants.find((x) => x.seat === seat) ?? room.participants[0];
 
   const [humanName, setHumanName] = useState(p.humanName);
   const [claudeName, setClaudeName] = useState(p.claudeName);
@@ -34,7 +32,7 @@ export default function SeatEditor({ room, initialSeat, me, onClose }: { room: R
 
   // Cambiar de asiento recarga el formulario con sus datos.
   useEffect(() => {
-    const q = room.participants[seat === "A" ? 0 : 1];
+    const q = room.participants.find((x) => x.seat === seat) ?? room.participants[0];
     setHumanName(q.humanName);
     setClaudeName(q.claudeName);
     setClaudeRole(q.claudeRole);
@@ -96,7 +94,7 @@ export default function SeatEditor({ room, initialSeat, me, onClose }: { room: R
             </div>
             <button type="button" onClick={onClose} aria-label={s.close} className="rounded-full px-2 py-1 text-ink-soft hover:bg-paper-2">✕</button>
           </div>
-          <div className="mt-4 flex gap-2" role="tablist">
+          <div className="mt-4 flex flex-wrap gap-2" role="tablist">
             {room.participants.map((x) => (
               <button
                 type="button"
