@@ -15,7 +15,7 @@ interface PForm {
 const emptyP = (): PForm => ({ humanName: "", claudeName: "", claudeRole: "", contextText: "", files: [] });
 
 const input =
-  "w-full rounded-lg border border-line bg-white px-3 py-2 outline-none transition focus:border-terra focus:ring-2 focus:ring-terra/20";
+  "w-full rounded-lg border border-line bg-white px-3 py-2 outline-none transition focus:border-crimson focus:ring-2 focus:ring-crimson/20";
 
 export default function NewRoom() {
   const router = useRouter();
@@ -60,7 +60,7 @@ export default function NewRoom() {
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-10">
-      <Link href="/" className="text-sm text-ink-soft hover:text-terra">← Salas</Link>
+      <Link href="/" className="text-sm text-ink-soft hover:text-crimson">← Salas</Link>
       <h1 className="mt-2 font-serif text-4xl">Nueva sala</h1>
 
       <form onSubmit={submit} className="mt-8 space-y-8">
@@ -112,7 +112,7 @@ export default function NewRoom() {
               </li>
             ))}
           </ol>
-          <button type="button" onClick={() => setAgenda([...agenda, ""])} className="mt-3 text-sm font-medium text-terra hover:underline">
+          <button type="button" onClick={() => setAgenda([...agenda, ""])} className="mt-3 text-sm font-medium text-crimson hover:underline">
             + Añadir punto
           </button>
         </section>
@@ -122,9 +122,9 @@ export default function NewRoom() {
             const p = ps[i];
             const blue = i === 0;
             return (
-              <section key={i} className={`space-y-3 rounded-2xl border-2 bg-white/60 p-6 ${blue ? "border-robo-blue/30" : "border-robo-orange/30"}`}>
+              <section key={i} className={`space-y-3 rounded-2xl border-2 bg-white/60 p-6 ${blue ? "border-robo-navy/30" : "border-robo-gold/30"}`}>
                 <h2 className="flex items-center gap-2 font-serif text-2xl">
-                  <span className={`inline-block h-3 w-3 rounded-full ${blue ? "bg-robo-blue" : "bg-robo-orange"}`} />
+                  <span className={`inline-block h-3 w-3 rounded-full ${blue ? "bg-robo-navy" : "bg-robo-gold"}`} />
                   Participante {blue ? "A" : "B"}
                 </h2>
                 <label className="block">
@@ -165,9 +165,9 @@ export default function NewRoom() {
           })}
         </div>
 
-        {error && <p className="rounded-lg bg-terra/10 px-4 py-2 text-terra">{error}</p>}
+        {error && <p className="rounded-lg bg-crimson/10 px-4 py-2 text-crimson">{error}</p>}
         <div className="flex justify-end">
-          <button disabled={saving} className="rounded-full bg-terra px-6 py-3 font-medium text-white shadow-sm transition hover:bg-terra-dark disabled:opacity-60">
+          <button disabled={saving} className="rounded-full bg-crimson px-6 py-3 font-medium text-white shadow-sm transition hover:bg-crimson-dark disabled:opacity-60">
             {saving ? "Creando…" : "Crear sala"}
           </button>
         </div>

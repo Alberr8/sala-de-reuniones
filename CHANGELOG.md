@@ -2,6 +2,16 @@
 
 Lo más reciente arriba. Cada entrada: fecha, qué cambió y cómo probarlo.
 
+## 2026-12-17 — Cada uno edita su Claude · estilo sala ejecutiva en Dubái
+
+- **Editar el Claude de cada asiento** desde la sala: botón «Contexto de los Claudes» en la cabecera (se abre en tu asiento) o ✎ junto a cada persona. Se cambian el nombre de la persona, el nombre y el rol del Claude, el texto de contexto y los ficheros (añadir y quitar .md, .txt y .pdf).
+- Solo con la reunión parada: antes de empezar o en pausa. Si está en curso, pide pausarla; si ya terminó, no deja cambiarla. Los dos nombres de persona tienen que ser distintos.
+- Si la reunión ya había empezado, queda en la conversación un aviso («X ha actualizado el contexto de…») que los Claudes no reciben.
+- Al quitar un fichero, se borra también del disco.
+- **Nuevo estilo**: marfil, arena, carmesí y oro, con una celosía dorada en las cabeceras. Los Claudes pasan a ser azul marino y dorado. La ilustración tiene un ventanal con el skyline de Dubái al atardecer y un avión que lo cruza, relojes de Madrid y Dubái, suelo de mármol, alfombra carmesí con ribete de oro, mesa de nogal con filete dorado, una cafetera árabe y la maqueta de un avión. No usa logotipos ni marcas.
+
+**Cómo probar:** en modo demo, abre una sala sin empezar y pulsa ✎ junto a Lucía. Cambia su contexto, sube un .md y guarda. Empieza la reunión: el Claude de Lucía debe citar el contexto nuevo. Pausa, quita el fichero y guarda: debe aparecer el aviso en la conversación. Con la reunión en curso, el editor debe pedir que la pauses.
+
 ## 2026-12-16 — Clave de acceso y modo red local
 
 - **Clave de acceso** (`SALA_CLAVE` en `.env.local`). Con ella, las páginas llevan a «Entrar» y la API responde 401 sin sesión. La sesión es una cookie `httpOnly` de 30 días que guarda un hash de la clave, nunca la clave.

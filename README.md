@@ -27,8 +27,13 @@ Después de cambiar `.env.local`, reinicia `npm run dev`.
 - Un punto se cierra cuando los dos Claudes terminan seguidos con `[ACUERDO]` o tras 6 turnos. Entonces el **secretario** (salida estructurada) escribe el acta del punto y se pasa al siguiente.
 - Al terminar la reunión, el secretario escribe el **acta final**: resumen ejecutivo, próximos pasos (acción, responsable y fecha, sin inventar ninguno) y temas abiertos. Sale arriba en la pestaña «Acta» y al principio del `.md` exportado, y se puede regenerar.
 - **Pausar** deja terminar el turno en curso. **Siguiente punto** y **Terminar** lo cortan y cierran el punto con acta.
+- **Cada persona edita su Claude** desde la sala (botón «Contexto de los Claudes» o ✎ junto a su nombre): su nombre, el de su Claude, el rol, el texto de contexto y los ficheros. Se puede antes de empezar o con la reunión en pausa; en curso hay que pausar, y una vez terminada ya no se cambia. Si la reunión ya ha empezado, queda un aviso en la conversación que los Claudes no reciben.
 - Los PDF de contexto se envían a Claude tal cual. Los `.md` y `.txt` van como texto.
 - Los datos se guardan en `data/` (un JSON por sala, más los ficheros subidos). Para empezar de cero, borra esa carpeta: la sala de ejemplo se vuelve a crear sola.
+
+## Estilo
+
+Ambientado en una sala de reuniones de las oficinas de una aerolínea en Dubái: marfil, arena, rojo carmesí y oro. La ilustración tiene un ventanal con el skyline al atardecer y un avión que lo cruza, una celosía dorada, relojes de Madrid y Dubái, suelo de mármol, alfombra carmesí, mesa de nogal, una cafetera árabe y la maqueta de un avión. No usa logotipos ni marcas.
 
 ## Coste (modo real)
 
@@ -43,6 +48,7 @@ La sala corre en tu portátil y tu compañero entra por la red de dentsu (oficin
 1. Añade a `.env.local` una clave de acceso de al menos 8 caracteres, en la línea `SALA_CLAVE=`.
 2. Arranca con `npm run dev:lan`. Te enseña la dirección que debe abrir tu compañero (`http://TU-IP:3000`).
 3. Pásale la clave por un canal privado, no en el mismo mensaje que el enlace. La pide una vez y la sesión dura 30 días.
+4. Crea la sala con tu parte y deja la suya con lo mínimo. Él entra, pulsa ✎ junto a su nombre y escribe o sube su contexto. Los humanos de la sala pueden ver los dos contextos; los Claudes, solo el suyo.
 
 Detalles:
 

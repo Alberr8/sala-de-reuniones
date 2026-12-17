@@ -6,6 +6,7 @@ import type { Room, RoomEvent, RoomMessage, Seat } from "@/lib/types";
 import { AGREEMENT_MARK } from "@/lib/types";
 import { t } from "@/lib/i18n";
 import MeetingRoom from "./MeetingRoom";
+import SeatEditor from "./SeatEditor";
 
 type Tab = "conversation" | "minutes" | "decisions";
 interface Draft { id: string; seat: Seat; text: string }
@@ -18,14 +19,14 @@ function visibleDraft(text: string) {
 }
 
 const seatStyle = {
-  A: { dot: "bg-robo-blue", text: "text-robo-blue", soft: "bg-robo-blue-soft", border: "border-robo-blue/25" },
-  B: { dot: "bg-robo-orange", text: "text-robo-orange", soft: "bg-robo-orange-soft", border: "border-robo-orange/25" },
+  A: { dot: "bg-robo-navy", text: "text-robo-navy", soft: "bg-robo-navy-soft", border: "border-robo-navy/25" },
+  B: { dot: "bg-robo-gold", text: "text-robo-gold", soft: "bg-robo-gold-soft", border: "border-robo-gold/25" },
 };
 
 const statusTone: Record<string, string> = {
   not_started: "bg-paper-2 text-ink-soft",
   running: "bg-moss/15 text-moss",
-  paused: "bg-robo-orange-soft text-robo-orange",
+  paused: "bg-robo-gold-soft text-robo-gold",
   ended: "bg-ink/10 text-ink",
 };
 
@@ -37,6 +38,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(true);
+  const [editing, setEditing] = useState<Seat | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const s = t(room.lang);
 
@@ -94,6 +96,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
   }
 
   const p = (seat: Seat) => room.participants[seat === "A" ? 0 : 1];
+  const mySeat: Seat = room.participants.find((x) => x.humanName === writeAs)?.seat ?? "A";
   const decisions = useMemo(
     () => room.minutes.flatMap((m) => m.decisions.map((d) => ({ ...d, agendaIndex: m.agendaIndex, point: m.title }))),
     [room.minutes],
@@ -124,15 +127,15 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
   return (
     <div className="flex h-screen flex-col">
       {/* Header */}
-      <header className="border-b border-line bg-paper/90 px-6 py-4 backdrop-blur">
+      <header className="pattern-band border-b border-line bg-paper/90 px-6 py-4 backdrop-blur">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1">
-            <Link href="/" className="text-xs uppercase tracking-[0.2em] text-terra hover:underline">← {s.back}</Link>
+            <Link href="/" className="text-xs uppercase tracking-[0.2em] text-crimson hover:underline">← {s.back}</Link>
             <div className="mt-0.5 flex flex-wrap items-center gap-3">
               <h1 className="truncate font-serif text-2xl">{room.title}</h1>
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusTone[room.status]}`}>{s.status[room.status]}</span>
               {demo && <span title={s.demoHint} className="rounded-full border border-moss/40 bg-moss/10 px-2.5 py-0.5 text-xs text-moss">{s.demo}</span>}
-              {!connected && <span className="text-xs text-terra">● …</span>}
+              {!connected && <span className="text-xs text-crimson">● …</span>}
             </div>
             {room.description && <p className="mt-0.5 line-clamp-1 text-sm text-ink-soft">{room.description}</p>}
           </div>
@@ -155,6 +158,9 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
                 </button>
               </>
             )}
+            <button onClick={() => setEditing(mySeat)} className="rounded-full border border-line bg-white/70 px-4 py-2 text-sm hover:bg-paper-2" title={s.editClaudes}>
+              ✎ {s.editClaudes}
+            </button>
             <a href={`/api/rooms/${room.id}/export`} className="rounded-full border border-line bg-white/70 px-4 py-2 text-sm hover:bg-paper-2">
               ⤓ {s.export}
             </a>
@@ -162,7 +168,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
               <button
                 disabled={busy || pausing}
                 onClick={() => control({ action: primary.action })}
-                className={`rounded-full px-5 py-2 text-sm font-medium text-white shadow-sm transition disabled:opacity-60 ${primary.action === "pause" ? "bg-ink hover:bg-ink/85" : "bg-terra hover:bg-terra-dark"}`}
+                className={`rounded-full px-5 py-2 text-sm font-medium text-white shadow-sm transition disabled:opacity-60 ${primary.action === "pause" ? "bg-ink hover:bg-ink/85" : "bg-crimson hover:bg-crimson-dark"}`}
               >
                 {primary.action === "pause" ? "❚❚ " : "▶ "}
                 {pausing ? s.pausing : primary.label}
@@ -170,7 +176,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
             )}
           </div>
         </div>
-        {room.lastError && <p className="mt-3 rounded-lg bg-terra/10 px-3 py-2 text-sm text-terra">{room.lastError}</p>}
+        {room.lastError && <p className="mt-3 rounded-lg bg-crimson/10 px-3 py-2 text-sm text-crimson">{room.lastError}</p>}
       </header>
 
       {/* Body */}
@@ -182,8 +188,8 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
           </div>
           <div className="mt-2 flex flex-wrap justify-center gap-3 text-xs">
             {room.participants.map((x) => (
+              <span key={x.seat} className="inline-flex items-center gap-1">
               <button
-                key={x.seat}
                 onClick={() => control({ action: "presence", seat: x.seat, present: !x.humanPresent })}
                 className={`rounded-full border px-3 py-1 ${seatStyle[x.seat].border} ${x.humanPresent ? "bg-white/80" : "bg-transparent text-ink-soft"}`}
                 title="Cambiar presencia"
@@ -191,6 +197,8 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
                 <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${x.humanPresent ? "bg-moss" : "bg-line"}`} />
                 {x.humanName} · {x.humanPresent ? s.present : s.absent}
               </button>
+              <button onClick={() => setEditing(x.seat)} title={s.editSeat(x.claudeName)} aria-label={s.editSeat(x.claudeName)} className={`rounded-full border px-2 py-1 ${seatStyle[x.seat].border} bg-white/80 hover:bg-white`}>✎</button>
+              </span>
             ))}
           </div>
         </section>
@@ -243,7 +251,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
                   <div className="flex flex-col items-center gap-2 pt-4 text-center">
                     <PointDivider label={s.meetingEnded} title="✓" />
                     {room.finalMinutes && (
-                      <button onClick={() => setTab("minutes")} className="rounded-full bg-terra px-4 py-1.5 text-sm font-medium text-white hover:bg-terra-dark">
+                      <button onClick={() => setTab("minutes")} className="rounded-full bg-crimson px-4 py-1.5 text-sm font-medium text-white hover:bg-crimson-dark">
                         {s.seeFinal} →
                       </button>
                     )}
@@ -260,7 +268,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
                   const m = room.minutes.find((x) => x.agendaIndex === i);
                   const current = i === room.currentIndex && room.status !== "ended";
                   return (
-                    <li key={i} className={`rounded-xl border p-4 ${m ? "border-line" : current ? "border-terra/40 bg-terra/5" : "border-dashed border-line"}`}>
+                    <li key={i} className={`rounded-xl border p-4 ${m ? "border-line" : current ? "border-crimson/40 bg-crimson/5" : "border-dashed border-line"}`}>
                       <div className="flex items-start justify-between gap-3">
                         <h3 className="font-serif text-lg">{i + 1}. {title}</h3>
                         <span className="shrink-0 text-xs text-ink-soft">{m ? `✓ ${s.closedBy[m.closedBy]}` : current ? s.current : s.pending}</span>
@@ -336,15 +344,16 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
                 rows={2}
                 aria-label={s.writeAs(writeAs)}
                 placeholder={`${s.writeAs(writeAs)} — ${s.placeholder}`}
-                className="min-h-0 flex-1 resize-none rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-terra focus:ring-2 focus:ring-terra/20 disabled:opacity-50"
+                className="min-h-0 flex-1 resize-none rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-crimson focus:ring-2 focus:ring-crimson/20 disabled:opacity-50"
               />
-              <button disabled={!text.trim() || room.status === "ended"} className="self-end rounded-xl bg-terra px-4 py-2 text-sm font-medium text-white hover:bg-terra-dark disabled:opacity-40">
+              <button disabled={!text.trim() || room.status === "ended"} className="self-end rounded-xl bg-crimson px-4 py-2 text-sm font-medium text-white hover:bg-crimson-dark disabled:opacity-40">
                 {s.send}
               </button>
             </div>
           </form>
         </section>
       </div>
+      {editing && <SeatEditor key={editing} room={room} initialSeat={editing} me={writeAs} onClose={() => setEditing(null)} />}
     </div>
   );
 }
@@ -361,24 +370,24 @@ function FinalMinutesCard({ room, busy, onGenerate }: { room: Room; busy: boolea
   }
   if (closing) {
     return (
-      <div className="rounded-2xl border border-terra/30 bg-terra/5 px-5 py-4 text-sm italic text-terra">
-        <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-terra" />
+      <div className="rounded-2xl border border-crimson/30 bg-crimson/5 px-5 py-4 text-sm italic text-crimson">
+        <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-crimson" />
         {s.closing}
       </div>
     );
   }
   if (!f) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-terra/40 px-5 py-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-crimson/40 px-5 py-4 text-sm">
         <span className="text-ink-soft">{s.finalMissing}</span>
-        <button disabled={busy} onClick={onGenerate} className="rounded-full bg-terra px-4 py-1.5 font-medium text-white hover:bg-terra-dark disabled:opacity-50">
+        <button disabled={busy} onClick={onGenerate} className="rounded-full bg-crimson px-4 py-1.5 font-medium text-white hover:bg-crimson-dark disabled:opacity-50">
           {s.generateFinal}
         </button>
       </div>
     );
   }
   return (
-    <article className="rounded-2xl border border-line bg-paper/60 p-5 shadow-[0_1px_0_#e2d5c3]">
+    <article className="rounded-2xl border border-line bg-paper/60 p-5 shadow-[0_1px_0_#e5dac8]">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-serif text-2xl">{s.finalMinutes}</h3>
         <div className="flex items-center gap-3 text-xs text-ink-soft">
@@ -390,12 +399,12 @@ function FinalMinutesCard({ room, busy, onGenerate }: { room: Room; busy: boolea
       </header>
 
       <section className="mt-4">
-        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-terra">{s.executiveSummary}</h4>
+        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{s.executiveSummary}</h4>
         <p className="mt-1.5 font-serif text-[1.05rem] leading-relaxed">{f.executiveSummary}</p>
       </section>
 
       <section className="mt-5">
-        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-terra">{s.nextSteps}</h4>
+        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{s.nextSteps}</h4>
         {f.nextSteps.length === 0 ? (
           <p className="mt-1.5 text-sm text-ink-soft">{s.noNextSteps}</p>
         ) : (
@@ -424,7 +433,7 @@ function FinalMinutesCard({ room, busy, onGenerate }: { room: Room; busy: boolea
 
       {f.openIssues.length > 0 && (
         <section className="mt-5">
-          <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-terra">{s.openIssues}</h4>
+          <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{s.openIssues}</h4>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
             {f.openIssues.map((q, i) => <li key={i}>{q}</li>)}
           </ul>
@@ -450,7 +459,7 @@ function Message({ m, room, typing }: { m: RoomMessage; room: Room; typing?: boo
     return (
       <div className="flex justify-end">
         <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-line bg-paper px-4 py-2.5 text-sm">
-          <p className="mb-0.5 text-xs font-medium text-terra">{m.authorName} <span className="font-normal text-ink-soft">· {s.human}</span></p>
+          <p className="mb-0.5 text-xs font-medium text-crimson">{m.authorName} <span className="font-normal text-ink-soft">· {s.human}</span></p>
           <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
         </div>
       </div>

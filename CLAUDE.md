@@ -24,5 +24,7 @@ agenda y salen con acta y decisiones. Ver `README.md` para el funcionamiento.
 - `lib/store.ts`: un JSON por sala en `data/rooms/`, ficheros en `data/uploads/`, bus de eventos.
 - `app/api/rooms/**`: crear, control, mensaje, SSE (`stream`) y exportación.
 - `proxy.ts` + `lib/auth.ts` / `lib/auth-core.ts`: clave de acceso (`SALA_CLAVE`); cada ruta de API la vuelve a comprobar con `denied()`.
+- `app/api/rooms/[id]/participants/[seat]` + `components/SeatEditor.tsx`: editar el Claude de un asiento (solo con la reunión parada). `lib/uploads.ts` valida los ficheros.
 - `tools/lan.mjs`: `npm run dev:lan`, abre la sala a la red solo si hay clave.
-- `components/RoomView.tsx` (sala) y `components/MeetingRoom.tsx` (ilustración SVG isométrica).
+- `components/RoomView.tsx` (sala) y `components/MeetingRoom.tsx` (ilustración SVG isométrica, sala ejecutiva en Dubái).
+- Paleta en `app/globals.css`: `crimson` (acciones), `gold`, `robo-navy` (Claude A) y `robo-gold` (Claude B). Sin logotipos ni marcas de terceros.

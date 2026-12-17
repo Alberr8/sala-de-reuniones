@@ -104,6 +104,11 @@ export function saveUpload(roomId: string, name: string, bytes: Buffer): Context
   return { id, name, kind, size: bytes.length, storedAs };
 }
 
+/** Borra el fichero del disco; si ya no está, no pasa nada. */
+export function removeUpload(roomId: string, file: ContextFile) {
+  fs.rmSync(path.join(UPLOADS_DIR, roomId, file.storedAs), { force: true });
+}
+
 export function readUpload(roomId: string, file: ContextFile): Buffer {
   return fs.readFileSync(path.join(UPLOADS_DIR, roomId, file.storedAs));
 }

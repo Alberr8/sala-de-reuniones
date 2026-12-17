@@ -1,24 +1,37 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f7f1e8;
-  --color-paper-2: #efe5d6;
-  --color-ink: #2b2420;
-  --color-ink-soft: #6b5d53;
-  --color-line: #e2d5c3;
-  --color-terra: #c8553d;
-  --color-terra-dark: #a8432f;
-  --color-robo-blue: #3d7dd8;
-  --color-robo-blue-soft: #e3edfb;
-  --color-robo-orange: #e8833a;
-  --color-robo-orange-soft: #fcebdc;
-  --color-moss: #5f7f52;
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  /* Sala ejecutiva de aerolínea en Dubái: marfil y arena, rojo carmesí, oro y madera oscura. */
+  --color-paper: #fbf8f2;
+  --color-paper-2: #f1e9dc;
+  --color-ink: #1e1a17;
+  --color-ink-soft: #6b6159;
+  --color-line: #e5dac8;
+  --color-crimson: #c8102e;
+  --color-crimson-dark: #9c0b23;
+  --color-gold: #b08d57;
+  --color-gold-soft: #f5eddf;
+  --color-robo-navy: #2b4c7e;
+  --color-robo-navy-soft: #e5ebf4;
+  --color-robo-gold: #a8741f;
+  --color-robo-gold-soft: #f7ecd6;
+  --color-moss: #3f7a5a;
+  --font-serif: "Bodoni MT", Didot, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
 html, body { background: var(--color-paper); color: var(--color-ink); }
 body { font-family: var(--font-sans); }
+
+/* Celosía dorada (estrella de ocho puntas) con un filete de oro abajo: cabeceras. */
+.pattern-band {
+  background-image:
+    linear-gradient(to right, transparent, var(--color-gold) 15%, var(--color-gold) 85%, transparent),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cg fill='none' stroke='%23b08d57' stroke-opacity='.22'%3E%3Crect x='10' y='10' width='12' height='12'/%3E%3Crect x='10' y='10' width='12' height='12' transform='rotate(45 16 16)'/%3E%3Ccircle cx='16' cy='16' r='2'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 100% 2px, 32px 32px;
+  background-position: bottom, center;
+  background-repeat: no-repeat, repeat;
+}
 
 /* ---------- Meeting room illustration ---------- */
 .room-svg .bob { animation: bob 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
@@ -38,6 +51,8 @@ body { font-family: var(--font-sans); }
 .room-svg .dot:nth-child(3) { animation-delay: .4s; }
 .room-svg .steam { animation: steam 3s ease-in-out infinite; opacity: .5; }
 .room-svg .pen { animation: write 0.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.room-svg .plane { animation: fly 26s linear infinite; }
+.room-svg .beacon { animation: pulse 1.6s ease-in-out infinite; }
 .room-svg .leaf { animation: sway 6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom center; }
 
 @keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
@@ -48,6 +63,7 @@ body { font-family: var(--font-sans); }
 @keyframes dot { 0%,60%,100% { opacity: .25 } 30% { opacity: 1 } }
 @keyframes steam { 0% { transform: translateY(0); opacity: 0 } 40% { opacity: .5 } 100% { transform: translateY(-10px); opacity: 0 } }
 @keyframes write { from { transform: translate(0,0) rotate(-8deg) } to { transform: translate(6px,1px) rotate(4deg) } }
+@keyframes fly { 0% { transform: translate(-40px, 18px) } 100% { transform: translate(190px, -14px) } }
 @keyframes sway { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
 
 /* Typing caret in the conversation */

@@ -41,14 +41,14 @@ export default function LoginForm({ next }: { next: string }) {
           autoComplete="current-password"
           value={clave}
           onChange={(e) => setClave(e.target.value)}
-          className="mt-1 w-full rounded-xl border border-ink/15 bg-white px-4 py-2.5 outline-none focus:border-terra"
+          className="mt-1 w-full rounded-xl border border-ink/15 bg-white px-4 py-2.5 outline-none focus:border-crimson"
         />
       </label>
-      {error && <p className="text-sm text-terra-dark">{error}</p>}
+      {error && <p className="text-sm text-crimson-dark">{error}</p>}
       <button
         type="submit"
         disabled={busy || !clave.trim()}
-        className="w-full rounded-full bg-terra px-5 py-2.5 font-medium text-white shadow-sm transition hover:bg-terra-dark disabled:opacity-50"
+        className="w-full rounded-full bg-crimson px-5 py-2.5 font-medium text-white shadow-sm transition hover:bg-crimson-dark disabled:opacity-50"
       >
         {busy ? "Entrando…" : "Entrar"}
       </button>

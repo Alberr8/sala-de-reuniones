@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { denied } from "@/lib/auth";
 import { createRoom, listRooms, newId, saveUpload } from "@/lib/store";
+import { filesFrom, uploadError } from "@/lib/uploads";
 import type { Participant, Room, Seat } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-const ALLOWED = /\.(md|txt|pdf)$/i;
 
 export async function GET() {
   const no = await denied();
@@ -54,13 +52,9 @@ export async function POST(req: Request) {
 
   const id = newId();
   const seats: Seat[] = ["A", "B"];
-  const uploads = seats.map((seat) =>
-    form.getAll(`files_${seat}`).filter((f): f is File => typeof f !== "string" && f.size > 0),
-  );
-  for (const f of uploads.flat()) {
-    if (!ALLOWED.test(f.name)) return NextResponse.json({ error: `Tipo de fichero no admitido: ${f.name} (usa .md, .txt o .pdf)` }, { status: 400 });
-    if (f.size > MAX_FILE_BYTES) return NextResponse.json({ error: `${f.name} supera 10 MB` }, { status: 400 });
-  }
+  const uploads = seats.map((seat) => filesFrom(form, `files_${seat}`));
+  const bad = uploadError(uploads.flat());
+  if (bad) return NextResponse.json({ error: bad }, { status: 400 });
 
   const participants: Participant[] = [];
   for (const [i, seat] of seats.entries()) {

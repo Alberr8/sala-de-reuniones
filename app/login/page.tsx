@@ -16,12 +16,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-12">
-      <p className="text-sm uppercase tracking-[0.2em] text-terra">Sala de reuniones</p>
+      <div className="pattern-band rounded-2xl border border-line bg-paper px-8 pb-8 pt-7 shadow-sm">
+      <p className="text-sm uppercase tracking-[0.2em] text-crimson">Sala de reuniones</p>
       <h1 className="mt-1 font-serif text-4xl">Entrar</h1>
       <p className="mt-2 text-ink-soft">
         Esta sala es privada. Pide la clave de acceso a quien te ha pasado el enlace.
       </p>
       <LoginForm next={next} />
+      </div>
     </main>
   );
 }
