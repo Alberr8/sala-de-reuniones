@@ -1,5 +1,5 @@
 import type { Lang, Participant, PointMinutes, Room, RoomMessage, Seat } from "./types";
-import { AGREEMENT_MARK, MAX_TURNS_PER_POINT } from "./types";
+import { AGREEMENT_MARK, maxTurns } from "./types";
 
 export function other(seat: Seat): Seat {
   return seat === "A" ? "B" : "A";
@@ -26,7 +26,8 @@ How to behave:
 - Be brief and concrete, like a real meeting: 2–5 sentences or a short list. Propose, give numbers and dates you actually have, and react to what the other said.
 - Stay on the current agenda point. Do not jump ahead.
 - Speak in English.
-- When you consider the current point resolved and you have nothing left to add, end your message with a line containing only ${AGREEMENT_MARK}. Do not write it while something is still open.`;
+- When you consider the current point resolved and you have nothing left to add, end your message with a line containing only ${AGREEMENT_MARK}. Do not write it while something is still open.${room.format === "daily" ? `
+- This is a daily sync between two teams, not a discussion: at most 2–3 sentences per turn, only concrete facts (what is done, what is on today, what blocks you and who can unblock it). If something from the previous daily is still pending, say where it stands.` : ""}`;
   }
   return `Eres ${me.claudeName}, el asistente de IA de ${me.humanName}. Tu rol en esta reunión: ${me.claudeRole}.
 
@@ -37,7 +38,8 @@ Cómo comportarte:
 - Sé breve y concreto, como en una reunión real: 2–5 frases o una lista corta. Propón, da las cifras y fechas que tienes de verdad y reacciona a lo que ha dicho el otro.
 - Céntrate en el punto actual de la agenda. No te adelantes.
 - Habla en español.
-- Cuando des el punto actual por resuelto y no tengas nada más que aportar, termina tu mensaje con una línea que contenga solo ${AGREEMENT_MARK}. No lo escribas si queda algo abierto.`;
+- Cuando des el punto actual por resuelto y no tengas nada más que aportar, termina tu mensaje con una línea que contenga solo ${AGREEMENT_MARK}. No lo escribas si queda algo abierto.${room.format === "daily" ? `
+- Esto es una daily de sincronización entre dos equipos, no un debate: como mucho 2–3 frases por turno, solo hechos concretos (qué está hecho, qué toca hoy, qué te bloquea y quién lo puede desbloquear). Si algo de la daily anterior sigue pendiente, di cómo está.` : ""}`;
 }
 
 export function contextIntro(lang: Lang, p: Participant): string {
@@ -66,6 +68,14 @@ export function transcript(room: Room, messages: RoomMessage[]): string {
     .join("\n\n");
 }
 
+/** Pendientes de la daily anterior: información compartida de la reunión, no contexto privado. */
+function carryOver(room: Room): string {
+  const c = room.carryOver;
+  if (!c?.items.length) return "";
+  const en = room.lang === "en";
+  return `${en ? `Pending from the previous daily (${c.fromTitle})` : `Pendiente de la daily anterior (${c.fromTitle})`}:\n${c.items.map((x) => `- ${x}`).join("\n")}\n\n`;
+}
+
 function previousMinutes(room: Room): string {
   if (!room.minutes.length) return "";
   const en = room.lang === "en";
@@ -88,8 +98,8 @@ export function turnPrompt(room: Room, seat: Seat): string {
   const opening = pointMsgs.filter((m) => m.speaker === "A" || m.speaker === "B").length === 0;
 
   const header = en
-    ? `Meeting: ${room.title}\n${room.description}\n\nAgenda:\n${agenda}\n\n${previousMinutes(room)}`
-    : `Reunión: ${room.title}\n${room.description}\n\nAgenda:\n${agenda}\n\n${previousMinutes(room)}`;
+    ? `Meeting: ${room.title}\n${room.description}\n\nAgenda:\n${agenda}\n\n${carryOver(room)}${previousMinutes(room)}`
+    : `Reunión: ${room.title}\n${room.description}\n\nAgenda:\n${agenda}\n\n${carryOver(room)}${previousMinutes(room)}`;
 
   const convo = pointMsgs.length
     ? `${en ? "Conversation on the current point so far" : "Conversación del punto actual hasta ahora"}:\n\n${transcript(room, pointMsgs)}\n\n`
@@ -100,8 +110,8 @@ export function turnPrompt(room: Room, seat: Seat): string {
       ? `It's your turn, ${me.claudeName}. You open point ${room.currentIndex + 1}: introduce it briefly from your side and make a first proposal or question.`
       : `Es tu turno, ${me.claudeName}. Abres el punto ${room.currentIndex + 1}: preséntalo brevemente desde tu lado y haz una primera propuesta o pregunta.`
     : en
-      ? `It's your turn, ${me.claudeName} (turn ${turnNo} of ${MAX_TURNS_PER_POINT} on this point). Reply.`
-      : `Es tu turno, ${me.claudeName} (turno ${turnNo} de ${MAX_TURNS_PER_POINT} en este punto). Responde.`;
+      ? `It's your turn, ${me.claudeName} (turn ${turnNo} of ${maxTurns(room)} on this point). Reply.`
+      : `Es tu turno, ${me.claudeName} (turno ${turnNo} de ${maxTurns(room)} en este punto). Responde.`;
 
   return `${header}${convo}${ask}`;
 }
@@ -141,6 +151,12 @@ export function finalSecretaryPrompt(room: Room): string {
     })
     .filter(Boolean)
     .join("\n\n");
+  const pending = carryOver(room);
+  if (room.format === "daily") {
+    return en
+      ? `Daily: ${room.title}\nAttendees: ${a.humanName} with ${a.claudeName} (${a.claudeRole}); ${b.humanName} with ${b.claudeName} (${b.claudeRole}).\n\n${pending}Minutes by point:\n${points}\n\nFull transcript:\n\n${full || "(empty)"}\n\nWrite the daily report for the team channel: a summary of 2–3 sentences on where both teams stand, today's commitments as next steps (action, owner, due date) and the blockers as open issues (say who has to unblock each one if it was said). If something pending from the previous daily was not resolved, keep it in the open issues.`
+      : `Daily: ${room.title}\nAsistentes: ${a.humanName} con ${a.claudeName} (${a.claudeRole}); ${b.humanName} con ${b.claudeName} (${b.claudeRole}).\n\n${pending}Actas por punto:\n${points}\n\nTranscripción completa:\n\n${full || "(vacía)"}\n\nEscribe el parte de la daily para el canal del equipo: un resumen de 2–3 frases sobre cómo están los dos equipos, los compromisos de hoy como próximos pasos (acción, responsable, fecha) y los bloqueos como temas abiertos (di quién tiene que desbloquear cada uno si se dijo). Si algo pendiente de la daily anterior no se resolvió, mantenlo en los temas abiertos.`;
+  }
   return en
     ? `Meeting: ${room.title}\n${room.description}\nAttendees: ${a.humanName} with ${a.claudeName} (${a.claudeRole}); ${b.humanName} with ${b.claudeName} (${b.claudeRole}).\n\nMinutes by point:\n${points}\n\nFull transcript:\n\n${full || "(empty)"}\n\nWrite the final minutes: an executive summary of 3–5 sentences (what was decided and what it means), the next steps (action, owner, due date) and the issues that remain open, including agenda points not covered.`
     : `Reunión: ${room.title}\n${room.description}\nAsistentes: ${a.humanName} con ${a.claudeName} (${a.claudeRole}); ${b.humanName} con ${b.claudeName} (${b.claudeRole}).\n\nActas por punto:\n${points}\n\nTranscripción completa:\n\n${full || "(vacía)"}\n\nEscribe el acta final: un resumen ejecutivo de 3–5 frases (qué se decidió y qué implica), los próximos pasos (acción, responsable, fecha) y los temas que quedan abiertos, incluidos los puntos de la agenda que no se trataron.`;

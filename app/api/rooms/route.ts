@@ -16,6 +16,7 @@ export async function GET() {
       title: r.title,
       description: r.description,
       status: r.status,
+      format: r.format ?? "meeting",
       agendaCount: r.agenda.length,
       minutesCount: r.minutes.length,
       participants: r.participants.map((p) => ({ humanName: p.humanName, claudeName: p.claudeName, claudeRole: p.claudeRole })),
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
     description?: string;
     agenda?: string[];
     lang?: "es" | "en";
+    format?: "meeting" | "daily";
     participants?: Array<Pick<Participant, "humanName" | "claudeName" | "claudeRole" | "contextText">>;
   };
   try {
@@ -76,6 +78,7 @@ export async function POST(req: Request) {
     id,
     title,
     description: body.description?.trim() ?? "",
+    format: body.format === "daily" ? "daily" : "meeting",
     agenda,
     participants: [participants[0], participants[1]],
     status: "not_started",

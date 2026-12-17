@@ -74,10 +74,23 @@ export type Activity =
   | { kind: "secretary"; agendaIndex: number }
   | { kind: "closing" };
 
+/** "daily": sincronización diaria corta entre dos equipos; "meeting": reunión con agenda libre. */
+export type RoomFormat = "meeting" | "daily";
+
+/** Lo que quedó pendiente en la daily anterior, compartido con los dos Claudes. */
+export interface CarryOver {
+  fromRoomId: string;
+  fromTitle: string;
+  items: string[];
+}
+
 export interface Room {
   id: string;
   title: string;
   description: string;
+  /** Ausente en salas antiguas: cuentan como "meeting". */
+  format?: RoomFormat;
+  carryOver?: CarryOver | null;
   agenda: string[];
   participants: [Participant, Participant];
   status: MeetingStatus;
@@ -102,4 +115,9 @@ export type RoomEvent =
   | { type: "delta"; messageId: string; seat: Seat; text: string };
 
 export const MAX_TURNS_PER_POINT = 6;
+export const DAILY_MAX_TURNS_PER_POINT = 4;
+
+export function maxTurns(room: Pick<Room, "format">): number {
+  return room.format === "daily" ? DAILY_MAX_TURNS_PER_POINT : MAX_TURNS_PER_POINT;
+}
 export const AGREEMENT_MARK = "[ACUERDO]";

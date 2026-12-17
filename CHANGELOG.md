@@ -2,6 +2,17 @@
 
 Lo más reciente arriba. Cada entrada: fecha, qué cambió y cómo probarlo.
 
+## 2026-12-17 — Formato Daily, parte para Teams y portada nueva
+
+- **Formato «Daily de sincronización»** al crear una sala: agenda fija (hecho, hoy, bloqueos), como mucho 4 turnos por punto y Claudes de 2–3 frases. El acta final pasa a ser el **parte de la daily**: cómo estamos, compromisos de hoy y bloqueos.
+- **Siguiente daily**: crea la de mañana con los mismos Claudes, contextos y ficheros, y arrastra los bloqueos y compromisos pendientes («Viene de la daily anterior»). Los dos Claudes los reciben como información compartida de la reunión. En las reuniones normales, el mismo botón **duplica la sala**.
+- **Copiar para Teams**: el acta o el parte como texto listo para pegar en un canal. Funciona también si se entra por la IP de la red.
+- **Portada nueva**: titular con la ilustración en movimiento, tres ventajas, «Nueva daily», «Nueva reunión» y **Ver una daily de ejemplo**, que crea una con datos inventados.
+- La exportación `.md` de una daily se titula «Parte de la daily» e incluye lo que venía de la anterior.
+- **Corregido:** si el acuerdo llegaba justo en el último turno permitido, el punto se cerraba como «límite de turnos». Ahora cuenta como acuerdo.
+
+**Cómo probar:** en modo demo, pulsa «Ver una daily de ejemplo» en la portada y luego «Empezar reunión». En menos de un minuto sale el parte, con 3 compromisos y 2 bloqueos. Prueba «Copiar para Teams» y pégalo en un chat. Después, «Siguiente daily» debe abrir una sala nueva con los pendientes arriba.
+
 ## 2026-12-17 — Cada uno edita su Claude · estilo sala ejecutiva en Dubái
 
 - **Editar el Claude de cada asiento** desde la sala: botón «Contexto de los Claudes» en la cabecera (se abre en tu asiento) o ✎ junto a cada persona. Se cambian el nombre de la persona, el nombre y el rol del Claude, el texto de contexto y los ficheros (añadir y quitar .md, .txt y .pdf).

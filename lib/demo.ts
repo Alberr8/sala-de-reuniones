@@ -75,6 +75,36 @@ function buildTurn(room: Room, seat: Seat): string {
     ? en ? ` I've also checked ${me.files[0].name}.` : ` También he revisado ${me.files[0].name}.`
     : "";
 
+  if (room.format === "daily") {
+    // Short arc that fits the 4 turns of a daily: open, answer, propose, agree.
+    const pending = room.carryOver?.items ?? [];
+    const carry = room.currentIndex === 0 && claudeTurns === 0 && pending.length
+      ? en ? ` From the previous daily, still pending: ${pending[0]}.` : ` De la daily anterior seguía pendiente: ${pending[0]}.`
+      : "";
+    switch (claudeTurns) {
+      case 0:
+        return en
+          ? `${humanLine}Point ${room.currentIndex + 1}, "${point}".${carry} From ${me.claudeRole}: ${pick(0)}.${fileLine} ${them.claudeName}, how is your side?`
+          : `${humanLine}Punto ${room.currentIndex + 1}, «${point}».${carry} Por ${me.claudeRole}: ${pick(0)}.${fileLine} ${them.claudeName}, ¿cómo vais vosotros?`;
+      case 1:
+        return en
+          ? `${humanLine}From ${me.claudeRole}: ${pick(0)}.${fileLine} To line it up I need ${them.humanName} to confirm their part today.`
+          : `${humanLine}Por ${me.claudeRole}: ${pick(0)}.${fileLine} Para cuadrarlo necesito que ${them.humanName} me confirme su parte hoy.`;
+      case 2: {
+        const proposal = [
+          en ? `${them.humanName} confirms today where yesterday's pending items stand` : `${them.humanName} confirma hoy cómo va lo pendiente de ayer`,
+          en ? `${them.humanName} gives a heads-up as soon as today's part is ready and ${me.humanName} fits it into the plan` : `${them.humanName} avisa en cuanto tenga lo de hoy y ${me.humanName} lo encaja en su plan`,
+          en ? `${me.humanName} escalates the blocker today and ${them.humanName} confirms when it is solved` : `${me.humanName} escala hoy el bloqueo y ${them.humanName} confirma cuando esté resuelto`,
+        ][room.currentIndex % 3];
+        return en
+          ? `${humanLine}Done. Proposal: ${proposal}.\n${AGREEMENT_MARK}`
+          : `${humanLine}Hecho. Propuesta: ${proposal}.\n${AGREEMENT_MARK}`;
+      }
+      default:
+        return en ? `${humanLine}Agreed, noted.\n${AGREEMENT_MARK}` : `${humanLine}De acuerdo, apuntado.\n${AGREEMENT_MARK}`;
+    }
+  }
+
   switch (claudeTurns) {
     case 0:
       return en
@@ -165,7 +195,16 @@ export async function demoFinalMinutes(room: Room): Promise<FinalMinutesResult> 
       const owner = d.owner || humans.find((h) => d.text.startsWith(h)) || "";
       return { action: d.text, owner, due: "" };
     });
+  // In a daily, the blockers each Claude reported ("Bloqueo: …") are the open issues.
+  const blockers = room.format === "daily"
+    ? [...new Set(room.messages.filter((m) => m.speaker === "A" || m.speaker === "B")
+        .flatMap((m) => sentences([m]))
+        .map((x) => x.match(/(?:Bloqueo|Blocker)s?:\s*(.+)$/i)?.[1]?.trim())
+        .filter((x): x is string => !!x)
+        .map((x) => x.charAt(0).toUpperCase() + x.slice(1)))]
+    : [];
   const openIssues = [
+    ...blockers,
     ...room.minutes.flatMap((m) => m.openQuestions),
     ...uncovered.map((p) => (en ? `Agenda point not covered: ${p}` : `Punto de la agenda sin tratar: ${p}`)),
   ];

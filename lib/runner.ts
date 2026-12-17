@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import type { PointMinutes, Room, RoomMessage, Seat } from "./types";
-import { MAX_TURNS_PER_POINT } from "./types";
+import { maxTurns } from "./types";
 import { emit, getRoom, saveRoom } from "./store";
 import { splitAgreement, streamTurn, writeFinalMinutes, writeMinutes } from "./claude";
 import { participant } from "./prompts";
@@ -33,10 +33,11 @@ function pointMessages(room: Room) {
 
 /** Close when the last two Claude turns (one each) both marked agreement, or turns ran out. */
 function closingReason(room: Room): PointMinutes["closedBy"] | null {
-  if (room.turnInPoint >= MAX_TURNS_PER_POINT) return "max_turns";
+  // Agreement first: when both happen on the last allowed turn, the point closed by agreement.
   const claudeMsgs = pointMessages(room).filter((m) => m.speaker === "A" || m.speaker === "B");
   const [prev, last] = claudeMsgs.slice(-2);
   if (prev && last && prev.speaker !== last.speaker && prev.agreed && last.agreed) return "agreement";
+  if (room.turnInPoint >= maxTurns(room)) return "max_turns";
   return null;
 }
 

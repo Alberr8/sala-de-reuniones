@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Room, RoomEvent, RoomMessage, Seat } from "@/lib/types";
 import { AGREEMENT_MARK } from "@/lib/types";
 import { t } from "@/lib/i18n";
+import { isDaily } from "@/lib/daily";
+import { teamsText } from "@/lib/teams";
 import MeetingRoom from "./MeetingRoom";
 import SeatEditor from "./SeatEditor";
 
@@ -39,6 +42,16 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(true);
   const [editing, setEditing] = useState<Seat | null>(null);
+  const router = useRouter();
+  const daily = isDaily(room);
+
+  async function duplicate() {
+    setBusy(true);
+    const res = await fetch(`/api/rooms/${room.id}/duplicate`, { method: "POST" });
+    const data = (await res.json().catch(() => ({}))) as { id?: string };
+    setBusy(false);
+    if (res.ok && data.id) router.push(`/rooms/${data.id}`);
+  }
   const scrollRef = useRef<HTMLDivElement>(null);
   const s = t(room.lang);
 
@@ -134,6 +147,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
             <div className="mt-0.5 flex flex-wrap items-center gap-3">
               <h1 className="truncate font-serif text-2xl">{room.title}</h1>
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusTone[room.status]}`}>{s.status[room.status]}</span>
+              {daily && <span className="rounded-full border border-gold/50 bg-gold-soft px-2.5 py-0.5 text-xs font-medium">🗓️ {s.daily}</span>}
               {demo && <span title={s.demoHint} className="rounded-full border border-moss/40 bg-moss/10 px-2.5 py-0.5 text-xs text-moss">{s.demo}</span>}
               {!connected && <span className="text-xs text-crimson">● …</span>}
             </div>
@@ -157,6 +171,11 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
                   {s.end}
                 </button>
               </>
+            )}
+            {room.status === "ended" && (
+              <button disabled={busy} onClick={duplicate} className={daily ? "rounded-full bg-crimson px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-crimson-dark disabled:opacity-50" : "rounded-full border border-line bg-white/70 px-4 py-2 text-sm hover:bg-paper-2 disabled:opacity-50"}>
+                {daily ? `${s.nextDaily} →` : `⧉ ${s.duplicate}`}
+              </button>
             )}
             <button onClick={() => setEditing(mySeat)} className="rounded-full border border-line bg-white/70 px-4 py-2 text-sm hover:bg-paper-2" title={s.editClaudes}>
               ✎ {s.editClaudes}
@@ -226,6 +245,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
           <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto bg-white px-5 py-5">
             {tab === "conversation" && (
               <div className="space-y-4">
+                {room.carryOver && room.carryOver.items.length > 0 && <CarryOverPanel room={room} />}
                 {groups.length === 0 && !draft && room.activity.kind === "idle" && <p className="py-10 text-center text-ink-soft">{s.noMessages}</p>}
                 {groups.map((g) => (
                   <div key={`${g.index}-${g.messages[0].id}`} className="space-y-3">
@@ -262,7 +282,7 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
 
             {tab === "minutes" && (
               <div className="space-y-6">
-              <FinalMinutesCard room={room} busy={busy} onGenerate={() => control({ action: "final" })} />
+              <FinalMinutesCard room={room} busy={busy} onGenerate={() => control({ action: "final" })} onNextDaily={duplicate} />
               <ol className="space-y-4">
                 {room.agenda.map((title, i) => {
                   const m = room.minutes.find((x) => x.agendaIndex === i);
@@ -359,14 +379,49 @@ export default function RoomView({ initialRoom, demo }: { initialRoom: Room; dem
 }
 
 /** Whole-meeting minutes at the top of the Minutes tab. */
-function FinalMinutesCard({ room, busy, onGenerate }: { room: Room; busy: boolean; onGenerate: () => void }) {
+/** Clipboard API needs a secure origin (localhost is; http://IP on the LAN is not): fall back to execCommand. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
+
+function CarryOverPanel({ room }: { room: Room }) {
+  const s = t(room.lang);
+  const c = room.carryOver!;
+  return (
+    <aside className="rounded-xl border border-gold/40 bg-gold-soft/60 px-4 py-3 text-sm">
+      <p className="text-xs font-medium uppercase tracking-[0.15em] text-ink-soft">
+        ↩ {s.carryOver} <span className="normal-case tracking-normal">· {c.fromTitle}</span>
+      </p>
+      <ul className="mt-1.5 space-y-0.5">
+        {c.items.map((x, i) => <li key={i} className="flex gap-2"><span className="text-gold">◆</span><span>{x}</span></li>)}
+      </ul>
+    </aside>
+  );
+}
+
+function FinalMinutesCard({ room, busy, onGenerate, onNextDaily }: { room: Room; busy: boolean; onGenerate: () => void; onNextDaily: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const daily = isDaily(room);
   const s = t(room.lang);
   const f = room.finalMinutes;
   const closing = room.activity.kind === "closing";
   const ended = room.status === "ended";
 
   if (!ended) {
-    return <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-ink-soft">📋 {s.finalPending}</p>;
+    return <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-ink-soft">📋 {daily ? s.dailyPending : s.finalPending}</p>;
   }
   if (closing) {
     return (
@@ -389,9 +444,15 @@ function FinalMinutesCard({ room, busy, onGenerate }: { room: Room; busy: boolea
   return (
     <article className="rounded-2xl border border-line bg-paper/60 p-5 shadow-[0_1px_0_#e5dac8]">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-serif text-2xl">{s.finalMinutes}</h3>
-        <div className="flex items-center gap-3 text-xs text-ink-soft">
+        <h3 className="font-serif text-2xl">{daily ? s.dailyReport : s.finalMinutes}</h3>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
           <span>{s.writtenWith(f.pointsCovered, room.agenda.length)}</span>
+          <button
+            onClick={async () => { if (await copyText(teamsText(room))) { setCopied(true); setTimeout(() => setCopied(false), 2000); } }}
+            className="rounded-full border border-robo-navy/30 bg-robo-navy-soft px-3 py-1 font-medium text-robo-navy hover:bg-white"
+          >
+            {copied ? s.copied : `⧉ ${s.copyTeams}`}
+          </button>
           <button disabled={busy} onClick={onGenerate} className="rounded-full border border-line bg-white/70 px-3 py-1 hover:bg-paper-2 disabled:opacity-50" title={s.regenerate}>
             ↻ {s.regenerate}
           </button>
@@ -399,14 +460,14 @@ function FinalMinutesCard({ room, busy, onGenerate }: { room: Room; busy: boolea
       </header>
 
       <section className="mt-4">
-        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{s.executiveSummary}</h4>
+        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{daily ? s.dailySummary : s.executiveSummary}</h4>
         <p className="mt-1.5 font-serif text-[1.05rem] leading-relaxed">{f.executiveSummary}</p>
       </section>
 
       <section className="mt-5">
-        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{s.nextSteps}</h4>
+        <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{daily ? s.commitments : s.nextSteps}</h4>
         {f.nextSteps.length === 0 ? (
-          <p className="mt-1.5 text-sm text-ink-soft">{s.noNextSteps}</p>
+          <p className="mt-1.5 text-sm text-ink-soft">{daily ? s.noCommitments : s.noNextSteps}</p>
         ) : (
           <table className="mt-2 w-full text-left text-sm">
             <thead className="text-xs text-ink-soft">
@@ -433,11 +494,19 @@ function FinalMinutesCard({ room, busy, onGenerate }: { room: Room; busy: boolea
 
       {f.openIssues.length > 0 && (
         <section className="mt-5">
-          <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{s.openIssues}</h4>
+          <h4 className="text-xs font-medium uppercase tracking-[0.15em] text-crimson">{daily ? s.blockers : s.openIssues}</h4>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-sm text-ink-soft">
             {f.openIssues.map((q, i) => <li key={i}>{q}</li>)}
           </ul>
         </section>
+      )}
+
+      {daily && (
+        <footer className="mt-5 flex justify-end border-t border-line pt-4">
+          <button disabled={busy} onClick={onNextDaily} className="rounded-full bg-crimson px-4 py-1.5 text-sm font-medium text-white hover:bg-crimson-dark disabled:opacity-50">
+            {s.nextDaily} →
+          </button>
+        </footer>
       )}
     </article>
   );

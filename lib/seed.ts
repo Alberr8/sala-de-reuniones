@@ -1,4 +1,5 @@
 import type { Room } from "./types";
+import { DAILY_AGENDA, dailyTitle } from "./daily";
 
 /** Example room so the app is usable on first launch. All data is invented. */
 export function seedRoom(id: string): Room {
@@ -48,6 +49,66 @@ export function seedRoom(id: string): Room {
           "- Branding: rojo #C0392B y crema #F6EFE4; tipografía de marca no disponible en email, usamos Georgia de respaldo.",
           "- Pendiente: textos legales de envío gratuito (los revisa el equipo legal el 9/12).",
           "- No conozco el tamaño de los segmentos ni las reglas de frecuencia del CRM.",
+        ].join("\n"),
+        files: [],
+      },
+    ],
+    status: "not_started",
+    lang: "es",
+    currentIndex: 0,
+    turnInPoint: 0,
+    messages: [],
+    minutes: [],
+    activity: { kind: "idle" },
+    pendingAction: null,
+    lastError: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/** Example daily for showing the format: two teams, one item carried over from yesterday. Invented data. */
+export function seedDaily(id: string, date = new Date()): Room {
+  const now = date.toISOString();
+  return {
+    id,
+    title: dailyTitle("Daily SFMC × Creatividad", "es", date),
+    description: "Sincronización diaria entre automatización (SFMC) y creatividad: qué está hecho, qué toca hoy y qué bloquea.",
+    format: "daily",
+    carryOver: {
+      fromRoomId: "",
+      fromTitle: dailyTitle("Daily SFMC × Creatividad", "es", new Date(date.getTime() - 86_400_000)),
+      items: ["Lucía: enviar el HTML final del email de lanzamiento (pendiente desde ayer)", "Validar con legal el texto de envío gratuito"],
+    },
+    agenda: [...DAILY_AGENDA.es],
+    participants: [
+      {
+        seat: "A",
+        humanName: "Alberto",
+        humanPresent: true,
+        claudeName: "Claude de Alberto",
+        claudeRole: "SFMC / automatizaciones",
+        contextText: [
+          "Hecho ayer: Journey de lanzamiento montado en Journey Builder, con entrada por la Data Extension Clientes_Activos.",
+          "Hecho ayer: segmento de compradores 2025 refrescado, 96.000 contactos.",
+          "Hoy: envío de prueba a la lista seed de 12 direcciones y revisión en Litmus en cuanto llegue el HTML.",
+          "Hoy: dejar programado el recordatorio del 18/12.",
+          "Bloqueo: sin el HTML final no puedo hacer QA; necesito 3 días laborables antes del primer envío.",
+        ].join("\n"),
+        files: [],
+      },
+      {
+        seat: "B",
+        humanName: "Lucía",
+        humanPresent: false,
+        claudeName: "Claude de Lucía",
+        claudeRole: "Diseño y contenido",
+        contextText: [
+          "Hecho ayer: banner principal terminado, versión animada (GIF de 900 KB) y estática de respaldo.",
+          "Hecho ayer: el cliente eligió el asunto 'Tus regalos, a tiempo y sin estrés 🎁'.",
+          "Hoy: entregar el HTML final del email de lanzamiento antes de las 13:00.",
+          "Hoy: primeras ideas del email de 'gracias' del 27/12.",
+          "Bloqueo: legal todavía no ha validado el texto de envío gratuito; sin eso el HTML lleva un texto provisional.",
         ].join("\n"),
         files: [],
       },

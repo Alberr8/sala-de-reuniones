@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { DAILY_AGENDA, dailyTitle } from "@/lib/daily";
 
 interface PForm {
   humanName: string;
@@ -23,6 +24,20 @@ export default function NewRoom() {
   const [description, setDescription] = useState("");
   const [lang, setLang] = useState<"es" | "en">("es");
   const [agenda, setAgenda] = useState<string[]>(["", ""]);
+  const [format, setFormat] = useState<"meeting" | "daily">("meeting");
+
+  // /rooms/new?format=daily (from the home page) opens with the daily preset.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("format") === "daily") chooseFormat("daily");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function chooseFormat(next: "meeting" | "daily") {
+    setFormat(next);
+    const untouched = agenda.every((a) => !a.trim()) || [DAILY_AGENDA.es, DAILY_AGENDA.en].some((d) => d.join("|") === agenda.join("|"));
+    if (next === "daily" && untouched) setAgenda([...DAILY_AGENDA[lang]]);
+    if (next === "meeting" && untouched) setAgenda(["", ""]);
+  }
   const [ps, setPs] = useState<[PForm, PForm]>([emptyP(), emptyP()]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -45,6 +60,7 @@ export default function NewRoom() {
         title,
         description,
         lang,
+        format,
         agenda: agenda.map((a) => a.trim()).filter(Boolean),
         participants: ps.map(({ files: _f, ...rest }) => rest),
       }),
@@ -61,13 +77,32 @@ export default function NewRoom() {
   return (
     <main className="mx-auto max-w-4xl px-6 py-10">
       <Link href="/" className="text-sm text-ink-soft hover:text-crimson">← Salas</Link>
-      <h1 className="mt-2 font-serif text-4xl">Nueva sala</h1>
+      <h1 className="mt-2 font-serif text-4xl">{format === "daily" ? "Nueva daily" : "Nueva sala"}</h1>
+
+      <div className="mt-6 grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Formato">
+        {([
+          ["daily", "🗓️ Daily de sincronización", "Cada día, 5 minutos: qué está hecho, qué toca hoy y qué bloquea. Turnos cortos y un parte listo para Teams."],
+          ["meeting", "📋 Reunión con agenda", "Una reunión de trabajo con tu propia agenda. Acta por punto y acta final con próximos pasos."],
+        ] as const).map(([k, label, hint]) => (
+          <button
+            type="button"
+            role="radio"
+            aria-checked={format === k}
+            key={k}
+            onClick={() => chooseFormat(k)}
+            className={`rounded-2xl border-2 p-4 text-left transition ${format === k ? "border-crimson bg-white shadow-sm" : "border-line bg-white/50 hover:border-gold"}`}
+          >
+            <span className="block font-serif text-lg">{label}</span>
+            <span className="mt-1 block text-sm text-ink-soft">{hint}</span>
+          </button>
+        ))}
+      </div>
 
       <form onSubmit={submit} className="mt-8 space-y-8">
         <section className="space-y-4 rounded-2xl border border-line bg-white/60 p-6">
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Título</span>
-            <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Lanzamiento campaña Navidad" required />
+            <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={format === "daily" ? dailyTitle("Daily SFMC × Creatividad", lang) : "Lanzamiento campaña Navidad"} required />
           </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Descripción</span>

@@ -4,6 +4,29 @@ import { authorizedNow } from "@/lib/auth";
 import { listRooms } from "@/lib/store";
 import { isDemo } from "@/lib/claude";
 import { t } from "@/lib/i18n";
+import { seedDaily } from "@/lib/seed";
+import MeetingRoom from "@/components/MeetingRoom";
+import SampleDailyButton from "@/components/SampleDailyButton";
+import type { Room } from "@/lib/types";
+
+/** Static scene for the hero: a daily in progress, the navy Claude talking. */
+function heroRoom(): Room {
+  const r = seedDaily("hero");
+  return {
+    ...r,
+    status: "running",
+    currentIndex: 1,
+    minutes: [{ agendaIndex: 0, title: r.agenda[0], summary: "", decisions: [], openQuestions: [], closedBy: "agreement" }],
+    activity: { kind: "speaking", seat: "A", messageId: "hero" },
+    participants: [r.participants[0], { ...r.participants[1], humanPresent: true }],
+  };
+}
+
+const VALUE = [
+  ["🔒", "Cada uno con su contexto", "Tu Claude solo ve lo de tu equipo; el del otro equipo, lo suyo. Lo que necesitan del otro, se lo preguntan."],
+  ["⏱️", "La daily en 5 minutos", "Qué está hecho, qué toca hoy y qué bloquea. Lo que queda pendiente pasa solo a la daily del día siguiente."],
+  ["📨", "Parte listo para Teams", "Resumen, compromisos con responsable y bloqueos, para pegar en el canal del equipo con un clic."],
+] as const;
 
 export const dynamic = "force-dynamic";
 
@@ -21,26 +44,51 @@ export default async function Home() {
   const s = t("es");
   return (
     <main className="mx-auto max-w-5xl px-6 py-12">
-      <header className="pattern-band mb-10 flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-line px-8 py-8">
+      <header className="pattern-band mb-8 grid items-center gap-6 overflow-hidden rounded-3xl border border-line px-8 py-8 lg:grid-cols-[1.05fr_1fr]">
         <div>
-          <p className="text-sm uppercase tracking-[0.2em] text-crimson">Sala de reuniones</p>
-          <h1 className="mt-1 font-serif text-4xl">Tus salas</h1>
-          <p className="mt-2 max-w-xl text-ink-soft">
-            Dos Claudes, cada uno con el contexto de su dueño, siguen una agenda y salen con acta y decisiones. Tú miras y puedes intervenir.
+          <div className="flex items-center gap-3">
+            <p className="text-sm uppercase tracking-[0.2em] text-crimson">Sala de reuniones</p>
+            {demo && (
+              <span title={s.demoHint} className="rounded-full border border-moss/40 bg-moss/10 px-3 py-0.5 text-xs font-medium text-moss">
+                {s.demo}
+              </span>
+            )}
+          </div>
+          <h1 className="mt-3 font-serif text-4xl leading-tight sm:text-5xl">
+            Vuestros Claudes se reúnen.
+            <br />
+            <span className="text-crimson">Vosotros os quedáis con el parte.</span>
+          </h1>
+          <p className="mt-4 max-w-lg text-ink-soft">
+            Cada persona trae a su Claude con el contexto de su equipo. Se sincronizan entre ellos, siguiendo una agenda, y en
+            pocos minutos sale el acta con compromisos, responsables y bloqueos. Vosotros miráis y podéis intervenir cuando queráis.
           </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link href="/rooms/new?format=daily" className="rounded-full bg-crimson px-5 py-2.5 font-medium text-white shadow-sm transition hover:bg-crimson-dark">
+              + Nueva daily
+            </Link>
+            <Link href="/rooms/new" className="rounded-full border border-line bg-white/80 px-5 py-2.5 font-medium transition hover:border-gold">
+              + Nueva reunión
+            </Link>
+            <SampleDailyButton />
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          {demo && (
-            <span title={s.demoHint} className="rounded-full border border-moss/40 bg-moss/10 px-3 py-1 text-xs font-medium text-moss">
-              {s.demo}
-            </span>
-          )}
-          <Link href="/rooms/new" className="rounded-full bg-crimson px-5 py-2.5 font-medium text-white shadow-sm transition hover:bg-crimson-dark">
-            + Nueva sala
-          </Link>
+        <div className="mx-auto w-full max-w-md lg:max-w-none">
+          <MeetingRoom room={heroRoom()} />
         </div>
       </header>
 
+      <section className="mb-12 grid gap-4 sm:grid-cols-3">
+        {VALUE.map(([icon, title, text]) => (
+          <div key={title} className="rounded-2xl border border-line bg-white/70 p-5">
+            <p className="text-2xl" aria-hidden>{icon}</p>
+            <h2 className="mt-2 font-serif text-lg">{title}</h2>
+            <p className="mt-1 text-sm text-ink-soft">{text}</p>
+          </div>
+        ))}
+      </section>
+
+      <h2 className="mb-4 font-serif text-2xl">Tus salas</h2>
       {rooms.length === 0 ? (
         <p className="text-ink-soft">No hay salas todavía.</p>
       ) : (
@@ -53,7 +101,10 @@ export default async function Home() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="font-serif text-xl leading-snug group-hover:text-crimson">{r.title}</h2>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${statusTone[r.status]}`}>{s.status[r.status]}</span>
+                  <span className="flex shrink-0 gap-1.5">
+                    {r.format === "daily" && <span className="rounded-full border border-gold/50 bg-gold-soft px-2.5 py-0.5 text-xs font-medium">🗓️ Daily</span>}
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusTone[r.status]}`}>{s.status[r.status]}</span>
+                  </span>
                 </div>
                 {r.description && <p className="mt-2 line-clamp-2 text-sm text-ink-soft">{r.description}</p>}
                 <div className="mt-4 flex flex-wrap gap-2 text-xs">

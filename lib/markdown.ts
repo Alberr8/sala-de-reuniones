@@ -1,4 +1,5 @@
 import type { Room } from "./types";
+import { isDaily } from "./daily";
 
 export function allDecisions(room: Room) {
   return room.minutes.flatMap((m) => m.decisions.map((d) => ({ ...d, agendaIndex: m.agendaIndex, point: m.title })));
@@ -12,17 +13,26 @@ export function toMarkdown(room: Room): string {
     ? { agreement: "agreement", max_turns: "turn limit", skipped: "skipped by a human", ended: "meeting ended" }
     : { agreement: "acuerdo", max_turns: "límite de turnos", skipped: "saltado por un humano", ended: "reunión terminada" };
 
+  const daily = isDaily(room);
+  const L = daily
+    ? { doc: en ? "Daily report" : "Parte de la daily", summary: en ? "Where we stand" : "Cómo estamos", steps: en ? "Today's commitments" : "Compromisos de hoy", open: en ? "Blockers and pending items" : "Bloqueos y pendientes" }
+    : { doc: en ? "Minutes" : "Acta", summary: en ? "Executive summary" : "Resumen ejecutivo", steps: en ? "Next steps" : "Próximos pasos", open: en ? "Open issues" : "Temas abiertos" };
   const out: string[] = [];
-  out.push(`# ${en ? "Minutes" : "Acta"} — ${room.title}`, "");
+  out.push(`# ${L.doc} — ${room.title}`, "");
   if (room.description) out.push(room.description, "");
   out.push(`- **${en ? "Date" : "Fecha"}:** ${date}`);
   out.push(`- **${en ? "Attendees" : "Asistentes"}:** ${a.humanName} ${en ? "with" : "con"} ${a.claudeName} (${a.claudeRole}); ${b.humanName} ${en ? "with" : "con"} ${b.claudeName} (${b.claudeRole})`);
   out.push(`- **${en ? "Points covered" : "Puntos tratados"}:** ${room.minutes.length}/${room.agenda.length}`, "");
+  if (room.carryOver?.items.length) {
+    out.push(`## ${en ? "Carried over from" : "Viene de"} ${room.carryOver.fromTitle}`, "");
+    room.carryOver.items.forEach((x) => out.push(`- ${x}`));
+    out.push("");
+  }
 
   const f = room.finalMinutes;
   if (f) {
-    out.push(`## ${en ? "Executive summary" : "Resumen ejecutivo"}`, "", f.executiveSummary, "");
-    out.push(`## ${en ? "Next steps" : "Próximos pasos"}`, "");
+    out.push(`## ${L.summary}`, "", f.executiveSummary, "");
+    out.push(`## ${L.steps}`, "");
     if (!f.nextSteps.length) out.push(en ? "_No next steps recorded._" : "_No hay próximos pasos registrados._");
     else {
       out.push(`| # | ${en ? "Action" : "Acción"} | ${en ? "Owner" : "Responsable"} | ${en ? "Due" : "Fecha"} |`, "|---|---|---|---|");
@@ -30,7 +40,7 @@ export function toMarkdown(room: Room): string {
     }
     out.push("");
     if (f.openIssues.length) {
-      out.push(`## ${en ? "Open issues" : "Temas abiertos"}`, "");
+      out.push(`## ${L.open}`, "");
       f.openIssues.forEach((q) => out.push(`- ${q}`));
       out.push("");
     }

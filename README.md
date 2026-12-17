@@ -20,11 +20,20 @@ cp .env.local.example .env.local
 
 Después de cambiar `.env.local`, reinicia `npm run dev`.
 
+## Daily de sincronización
+
+El formato pensado para el día a día entre dos equipos (por ejemplo, automatización y creatividad):
+
+- **Agenda fija:** qué hemos hecho desde la última daily, qué toca hoy y bloqueos y dependencias entre equipos. Como mucho 4 turnos por punto, y los Claudes hablan en 2–3 frases.
+- **Parte de la daily:** cómo estamos, compromisos de hoy (con responsable) y bloqueos. Con **Copiar para Teams** se pega directamente en el canal.
+- **Siguiente daily:** crea la de mañana con los mismos Claudes, contextos y ficheros, y arrastra los bloqueos y compromisos pendientes. Los dos Claudes los ven y empiezan por ahí.
+- En la portada, **Ver una daily de ejemplo** crea una con datos inventados para enseñar la app en un par de minutos.
+
 ## Cómo funciona
 
 - **Una reunión la dirige el servidor** (`lib/runner.ts`), no el navegador. Todos los navegadores abiertos en la sala ven lo mismo en directo (SSE, `/api/rooms/[id]/stream`).
 - **Cada turno es una llamada a `claude-sonnet-5-5`** con el system prompt de ese Claude (su rol y su contexto, `lib/prompts.ts`). Cada Claude solo ve su propio contexto, y si necesita algo del otro lo pregunta.
-- Un punto se cierra cuando los dos Claudes terminan seguidos con `[ACUERDO]` o tras 6 turnos. Entonces el **secretario** (salida estructurada) escribe el acta del punto y se pasa al siguiente.
+- Un punto se cierra cuando los dos Claudes terminan seguidos con `[ACUERDO]` o tras 6 turnos (4 en una daily). Entonces el **secretario** (salida estructurada) escribe el acta del punto y se pasa al siguiente.
 - Al terminar la reunión, el secretario escribe el **acta final**: resumen ejecutivo, próximos pasos (acción, responsable y fecha, sin inventar ninguno) y temas abiertos. Sale arriba en la pestaña «Acta» y al principio del `.md` exportado, y se puede regenerar.
 - **Pausar** deja terminar el turno en curso. **Siguiente punto** y **Terminar** lo cortan y cierran el punto con acta.
 - **Cada persona edita su Claude** desde la sala (botón «Contexto de los Claudes» o ✎ junto a su nombre): su nombre, el de su Claude, el rol, el texto de contexto y los ficheros. Se puede antes de empezar o con la reunión en pausa; en curso hay que pausar, y una vez terminada ya no se cambia. Si la reunión ya ha empezado, queda un aviso en la conversación que los Claudes no reciben.
@@ -38,7 +47,7 @@ Ambientado en una sala de reuniones de las oficinas de una aerolínea en Dubái:
 ## Coste (modo real)
 
 - Los turnos usan `effort: low` y respuestas cortas. El contexto de cada Claude se cachea entre turnos.
-- Una reunión de 4 puntos son como mucho 24 turnos, 4 actas de punto y 1 acta final.
+- Una reunión de 4 puntos son como mucho 24 turnos, 4 actas de punto y 1 acta final. Una daily, como mucho 12 turnos, 3 actas y el parte.
 - Está activado el *fallback* de servidor (`fallbacks: "default"`). Si el modelo rechaza un turno, lo continúa otro modelo en la misma llamada.
 
 ## Compartir con un compañero
