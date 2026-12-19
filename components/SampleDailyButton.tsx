@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 /** Crea una daily de ejemplo (datos inventados) y la abre: lo más rápido para enseñar la app. */
-export default function SampleDailyButton() {
+export default function SampleDailyButton({ lang = "es" }: { lang?: "es" | "en" }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
@@ -12,14 +12,14 @@ export default function SampleDailyButton() {
       disabled={busy}
       onClick={async () => {
         setBusy(true);
-        const res = await fetch("/api/rooms/sample", { method: "POST" });
+        const res = await fetch("/api/rooms/sample", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lang }) });
         const data = (await res.json().catch(() => ({}))) as { id?: string };
         if (res.ok && data.id) router.push(`/rooms/${data.id}`);
         else setBusy(false);
       }}
       className="rounded-full px-4 py-2.5 text-sm font-medium text-ink-soft underline-offset-4 hover:text-crimson hover:underline disabled:opacity-50"
     >
-      {busy ? "Preparando…" : "Ver una daily de ejemplo →"}
+      {busy ? (lang === "en" ? "Preparing…" : "Preparando…") : lang === "en" ? "See a sample daily in English →" : "Ver una daily de ejemplo →"}
     </button>
   );
 }

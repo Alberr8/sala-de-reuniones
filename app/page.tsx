@@ -72,6 +72,7 @@ export default async function Home() {
               + Nueva reunión
             </Link>
             <SampleDailyButton />
+            <SampleDailyButton lang="en" />
           </div>
         </div>
         <div className="mx-auto h-[340px] w-full max-w-xl sm:h-[420px] lg:max-w-none">

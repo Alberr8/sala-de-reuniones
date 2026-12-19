@@ -2,6 +2,12 @@
 
 Lo más reciente arriba. Cada entrada: fecha, qué cambió y cómo probarlo.
 
+## 2026-12-19 — Daily de ejemplo en inglés
+
+- La portada tiene un segundo botón, «See a sample daily in English →», que crea la daily de ejemplo (4 equipos) entera en inglés: título, agenda, contexto de cada Claude, nombres («Alberto's Claude»), conversación, actas y parte. `POST /api/rooms/sample` acepta `{ "lang": "en" }`.
+
+**Cómo probar:** en modo demo, pulsa el botón en inglés → «Start meeting». Todo, incluida la sala 3D, sale en inglés; el selector ES/EN de la sala cambia el idioma de lo que se genere a partir de ahí.
+
 ## 2026-12-17 — De 2 a 6 participantes, sala en 3D y Outlook
 
 - **De 2 a 6 participantes por sala.** «Nueva sala» tiene «+ Añadir participante» y ✕ para quitar. Cada asiento tiene su color (azul marino, dorado, verde azulado, ciruela, musgo y cobre).
