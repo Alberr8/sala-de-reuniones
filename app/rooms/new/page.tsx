@@ -41,14 +41,17 @@ export default function NewRoom() {
 
   // /rooms/new?format=daily (from the home page) opens with the daily preset.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("format") === "daily") chooseFormat("daily");
+    const q = new URLSearchParams(window.location.search);
+    const l = q.get("lang") === "en" ? "en" : "es";
+    if (l === "en") setLang("en");
+    if (q.get("format") === "daily") chooseFormat("daily", l);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function chooseFormat(next: "meeting" | "daily") {
+  function chooseFormat(next: "meeting" | "daily", forLang: "es" | "en" = lang) {
     setFormat(next);
     const untouched = agenda.every((a) => !a.trim()) || [DAILY_AGENDA.es, DAILY_AGENDA.en].some((d) => d.join("|") === agenda.join("|"));
-    if (next === "daily" && untouched) setAgenda([...DAILY_AGENDA[lang]]);
+    if (next === "daily" && untouched) setAgenda([...DAILY_AGENDA[forLang]]);
     if (next === "meeting" && untouched) setAgenda(["", ""]);
   }
   const [ps, setPs] = useState<PForm[]>([emptyP(), emptyP()]);

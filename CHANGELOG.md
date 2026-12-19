@@ -2,6 +2,13 @@
 
 Lo más reciente arriba. Cada entrada: fecha, qué cambió y cómo probarlo.
 
+## 2026-12-19 — Portada en inglés
+
+- La portada tiene un selector ES/EN (`/?lang=en`). En inglés cambian el titular, los textos, las tarjetas, la lista de salas, la sala 3D de la cabecera (daily de ejemplo en inglés) y el botón de ejemplo. «New daily» y «New meeting» abren el formulario con la sala ya en inglés y la agenda de la daily en inglés.
+- El resto de la interfaz de la sala ya cambiaba con el idioma de cada sala.
+
+**Cómo probar:** abre `http://localhost:3000/?lang=en` o pulsa EN.
+
 ## 2026-12-19 — Daily de ejemplo en inglés
 
 - La portada tiene un segundo botón, «See a sample daily in English →», que crea la daily de ejemplo (4 equipos) entera en inglés: título, agenda, contexto de cada Claude, nombres («Alberto's Claude»), conversación, actas y parte. `POST /api/rooms/sample` acepta `{ "lang": "en" }`.
